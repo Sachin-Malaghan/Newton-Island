@@ -1,0 +1,23 @@
+// World 4, level 7 - Practise: a kicker at the end of the table turns some of the speed upward.
+{
+  "id": "newton.w4.07", "name": "Ski Jump", "goal": "Fly off the ski jump into the basket",
+  "concept": "speed-into-height", "syllabus": [ "CBSE Class 9 · Work and Energy", "CBSE Class 11 · Motion in a Plane" ],
+  "why": "The jump at the end throws the ball upward a little, so it flies higher and farther than off a flat edge.",
+  "whyStudent": "The kicker tilts the velocity up by about 20°: the ball leaves with v and climbs v² sin²20° ÷ 2g before falling, which stretches the jump.",
+  "formula": "H = v² sin²θ ÷ 2g",
+  "example": "Leaving the jump at {ball.exitSpeed:2} m/s, the ball climbs about {=ball.exitSpeed^2*sin(20)^2/(2*g):2} m before it starts to fall.",
+  "stopText": "Not in the basket!", "timeLimit": 8, "par": 1,
+  "view": [ -3.6, -0.5, 10.4, 4.6 ],
+  "surfaces": [
+    { "look": "block", "points": [ [ -3, 0 ], [ -3, 1.5 ], [ 2, 1.5 ], [ 2, 0 ] ], "friction": 0, "restitution": 0.2 },
+    { "look": "line", "points": [ [ 2, 1.5 ], [ 2.8, 1.79 ] ], "friction": 0, "restitution": 0.1 },
+    { "look": "ground", "points": [ [ -8, 0 ], [ 20, 0 ] ], "friction": 0.6, "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 6.15, 0.45 ], [ 6.15, 0 ] ], "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 7.05, 0 ], [ 7.05, 0.45 ] ], "restitution": 0.3 }
+  ],
+  "zones": [ { "id": "basket", "look": "basket", "rect": [ 6.2, 0, 7.0, 0.45 ] } ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2.2, 1.65 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "table", "pos": [ 0, 1.5 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "enter", "body": "ball", "zone": "basket" } ]
+}
