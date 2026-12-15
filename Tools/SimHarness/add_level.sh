@@ -2,6 +2,7 @@
 # Registers one level file in island.json, verifies it with the solver harness, and (only if every check
 # passes) commits and pushes it on its own.
 #   bash Tools/SimHarness/add_level.sh w1_07_long_jump.json newton.w1.07 "Long Jump"
+#   NOCOMMIT=1 bash Tools/SimHarness/add_level.sh ...   registers and verifies only (commit after the build)
 set -e
 cd "$(dirname "$0")/../.."
 FILE="$1"; ID="$2"; NAME="$3"
@@ -14,6 +15,7 @@ fi
 grep -q "levels/$FILE" "$ISLAND" || { echo "could not register $FILE"; exit 1; }
 OUT=$(./Intermediate/SimHarness/cisim_harness.exe -root Content/Islands -level "$ID" 2>&1) || { echo "$OUT"; echo "LEVEL $ID FAILED - not committed"; exit 1; }
 echo "$OUT" | grep -E "Solvable|setups win|NotTrivial|untouched|wins with|example setup|slot" | head -8
+if [ -n "$NOCOMMIT" ]; then echo "verified $ID (not committed: NOCOMMIT set)"; exit 0; fi
 git add "$ISLAND" "Content/Islands/Newton/levels/$FILE"
 git commit -q -m "Add level $ID: $NAME
 

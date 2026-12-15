@@ -18,7 +18,7 @@
       "teaches": "Friction, push and pull, Newton's laws",
       "theme": { "skyTop": "#8fcfd9", "skyBottom": "#eaf5d0", "hillFar": "#a9d18e", "hillMid": "#7fb86a", "hillNear": "#5a9a55",
                  "ground": "#4f8f4a", "groundDark": "#2f6338", "accent": "#e8704a", "sun": "#fff6d6" },
-      "levels": [ "levels/w2_01_icy_path.json", "levels/w2_02_ice_rink.json", "levels/w2_03_mushroom_bounce.json", "levels/w2_04_mud_run.json", "levels/w2_05_forest_run.json", "levels/w2_06_ice_bridge.json" ]
+      "levels": [ "levels/w2_01_icy_path.json", "levels/w2_02_ice_rink.json", "levels/w2_03_mushroom_bounce.json", "levels/w2_04_mud_run.json", "levels/w2_05_forest_run.json", "levels/w2_06_ice_bridge.json", "levels/w2_07_log_slide.json", "levels/w2_08_double_brake.json", "levels/w2_09_mud_landing.json", "levels/w2_10_forest_finale.json" ]
     },
     {
       "id": "gravity-cliffs", "number": 3, "name": "Gravity Cliffs",
@@ -32,7 +32,7 @@
       "teaches": "Potential and kinetic energy, conservation, work",
       "theme": { "skyTop": "#7fc4ee", "skyBottom": "#e8f4ff", "hillFar": "#bfe0c8", "hillMid": "#93c9a6", "hillNear": "#6fae86",
                  "ground": "#6aa874", "groundDark": "#457a52", "accent": "#3fa9d8", "sun": "#fff4cf" },
-      "levels": [ "levels/w4_01_up_the_hill.json", "levels/w4_02_valley_roll.json", "levels/w4_03_aqueduct_tower.json", "levels/w4_04_bounce_up.json", "levels/w4_05_the_waterworks.json" ]
+      "levels": [ "levels/w4_01_up_the_hill.json", "levels/w4_02_valley_roll.json", "levels/w4_03_aqueduct_tower.json", "levels/w4_04_bounce_up.json", "levels/w4_05_the_waterworks.json", "levels/w4_06_twin_hills.json", "levels/w4_07_ski_jump.json", "levels/w4_08_spring_shot.json", "levels/w4_09_roller_coaster.json", "levels/w4_10_grand_waterworks.json" ]
     }
   ]
 }
