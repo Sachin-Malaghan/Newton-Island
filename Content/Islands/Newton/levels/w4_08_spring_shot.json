@@ -1,0 +1,24 @@
+// World 4, level 8 - Practise: fire up onto a high terrace. Speed becomes height; the grass up there takes the rest.
+{
+  "id": "newton.w4.08", "name": "Terrace Shot", "goal": "Fire the ball up onto the terrace and stop it on the flowers",
+  "concept": "kinetic-energy-to-height", "syllabus": [ "CBSE Class 9 · Work and Energy" ],
+  "why": "Some of the ball's speed is spent climbing to the terrace. Whatever is left, the grass has to stop.",
+  "whyStudent": "½ m v² at launch = m g h (up to the 2.2 m terrace) + ½ m v² left over. The grass (μ = 0.7) then stops it in s = v_left² ÷ 2μg.",
+  "formula": "½ v² = g h + ½ v_left²",
+  "example": "Launched at {launcher.speed:1} m/s: climbing 2.2 m uses {=2*g*2.2:1} of the {=launcher.speed^2:1} m²/s² in v².",
+  "stopText": "Not on the flowers!", "timeLimit": 10, "par": 1,
+  "view": [ -2.4, -1.0, 12.4, 5.6 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 5, 0 ], [ 5, 2.2 ] ], "friction": 0.5, "restitution": 0.3 },
+    { "look": "ground", "points": [ [ 5, 2.2 ], [ 9.2, 2.2 ], [ 9.2, -0.6 ], [ 12, -0.6 ], [ 12.4, 0 ], [ 20, 0 ] ], "friction": 0.7, "restitution": 0.15 }
+  ],
+  "zones": [
+    { "id": "patch", "look": "patch", "rect": [ 7.0, 2.2, 8.2, 2.8 ] },
+    { "id": "pool", "look": "pond", "rect": [ 9.3, -1, 12.2, 0.2 ], "level": -0.15 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ 0, 0.15 ], "on": { "part": "launcher", "anchor": "muzzle" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "launcher" ] } ],
+  "tray": [ { "part": "launcher", "count": 1, "params": { "speed": { "default": 7 } } } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ],
+  "fails": [ { "body": "ball", "zone": "pool", "say": "Splash!" } ]
+}
