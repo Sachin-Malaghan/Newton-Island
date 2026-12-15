@@ -1,0 +1,25 @@
+// World 2, level 8 - Challenge: a cart too fast for one brake. Two pads share the work.
+{
+  "id": "newton.w2.08", "name": "Double Brake", "goal": "The express cart is too fast for one pad. Use both",
+  "concept": "forces-share-the-work", "syllabus": [ "CBSE Class 9 · Force and Laws of Motion" ],
+  "why": "One pad can't take away all that speed in time. Two pads each take away some.",
+  "whyStudent": "Each pad removes energy a × s per kilogram. The cart's ½ u² = {=0.5*6.5^2:1} J/kg needs more than one 3 m pad can give, even at 6 m/s².",
+  "formula": "½ u² = a₁ s₁ + a₂ s₂",
+  "example": "u = 6.5 m/s: the cart carries {=0.5*6.5^2:1} J per kg. One pad at {=6:0} m/s² over 3 m removes only 18 J per kg.",
+  "stopText": "Stopped, but not on the button.", "timeLimit": 12, "par": 2,
+  "view": [ -2.6, -1.2, 18.4, 2.8 ],
+  "surfaces": [ { "look": "ice", "points": [ [ -8, 0 ], [ 14.3, 0 ], [ 14.8, -0.8 ], [ 17.2, -0.8 ], [ 17.7, 0 ], [ 26, 0 ] ], "friction": 0, "restitution": 0.2 } ],
+  "zones": [
+    { "id": "button", "look": "button", "rect": [ 11.4, 0, 12.2, 1 ] },
+    { "id": "pond", "look": "pond", "rect": [ 14.5, -1, 17.5, 0.4 ], "level": -0.2 }
+  ],
+  "bodies": [ { "id": "cart", "kind": "cart", "radius": 0.3, "pos": [ -1.2, 0.3 ], "vel": [ 6.5, 0 ] } ],
+  "slots": [
+    { "id": "a", "pos": [ 2, 0 ], "accepts": [ "brake" ] },
+    { "id": "b", "pos": [ 5.5, 0 ], "accepts": [ "brake" ] },
+    { "id": "c", "pos": [ 9, 0 ], "accepts": [ "brake" ] }
+  ],
+  "tray": [ { "part": "brake", "count": 2 } ],
+  "goals": [ { "type": "rest", "body": "cart", "zone": "button" } ],
+  "fails": [ { "body": "cart", "zone": "pond", "say": "Splash!" } ]
+}
