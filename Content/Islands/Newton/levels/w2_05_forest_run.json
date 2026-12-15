@@ -1,0 +1,27 @@
+// World 2, level 5 - Boss machine: ramp and brake on a forest trail where the grass slows the ball too.
+{
+  "id": "newton.w2.05", "name": "Forest Run", "goal": "Roll down, brake, and stop on the button before the stream",
+  "concept": "forces-add-up", "syllabus": [ "CBSE Class 9 · Force and Laws of Motion", "CBSE Class 8 · Friction" ],
+  "why": "On the pad two things slow the ball at once: the brake and the grass. Together they stop it sooner.",
+  "whyStudent": "Decelerations add: on the pad the ball slows by a + μg. The grass alone (μ = 0.1) slows it by {=0.1*g:2} m/s² everywhere.",
+  "formula": "s = v² ÷ 2(a + μg)",
+  "example": "h = {ramp.height:2} m gives v ≈ {=sqrt(2*g*ramp.height):2} m/s; on the pad it slows by {brake.strength:1} + {=0.1*g:2} m/s².",
+  "stopText": "Stopped, but not on the button.", "timeLimit": 14, "par": 2,
+  "view": [ -3.2, -1.2, 12.4, 3.2 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 9.3, 0 ], [ 9.8, -0.8 ], [ 12.2, -0.8 ], [ 12.7, 0 ], [ 20, 0 ] ], "friction": 0.1, "restitution": 0.2 }
+  ],
+  "zones": [
+    { "id": "button", "look": "button", "rect": [ 6.4, 0, 7.2, 1 ] },
+    { "id": "stream", "look": "pond", "rect": [ 9.5, -1, 12.5, 0.4 ], "level": -0.2 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 0.15 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [
+    { "id": "ramp", "pos": [ 0, 0 ], "accepts": [ "ramp" ] },
+    { "id": "a", "pos": [ 1.5, 0 ], "accepts": [ "brake" ] },
+    { "id": "b", "pos": [ 4.5, 0 ], "accepts": [ "brake" ] }
+  ],
+  "tray": [ { "part": "ramp", "count": 1, "params": { "height": { "min": 1.0, "default": 1.2 } } }, { "part": "brake", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "button" } ],
+  "fails": [ { "body": "ball", "zone": "stream", "say": "Splash!" } ]
+}
