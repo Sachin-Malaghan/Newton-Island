@@ -14,6 +14,13 @@
       "levels": [ "levels/w1_01_first_roll.json", "levels/w1_02_too_far.json", "levels/w1_03_ditch_jump.json", "levels/w1_04_easy_stop.json", "levels/w1_05_brake.json", "levels/w1_06_express_cart.json", "levels/w1_07_long_jump.json", "levels/w1_08_downhill_cart.json", "levels/w1_09_sandy_stop.json", "levels/w1_10_ramp_and_brake.json" ]
     },
     {
+      "id": "force-forest", "number": 2, "name": "Force Forest",
+      "teaches": "Friction, push and pull, Newton's laws",
+      "theme": { "skyTop": "#8fcfd9", "skyBottom": "#eaf5d0", "hillFar": "#a9d18e", "hillMid": "#7fb86a", "hillNear": "#5a9a55",
+                 "ground": "#4f8f4a", "groundDark": "#2f6338", "accent": "#e8704a", "sun": "#fff6d6" },
+      "levels": [ "levels/w2_01_icy_path.json" ]
+    },
+    {
       "id": "gravity-cliffs", "number": 3, "name": "Gravity Cliffs",
       "teaches": "Free fall, projectiles, centre of mass",
       "theme": { "skyTop": "#8ec9e8", "skyBottom": "#ffe2b8", "hillFar": "#f2c48d", "hillMid": "#e5a568", "hillNear": "#cf8a4f",

@@ -1,0 +1,20 @@
+// World 2, level 1 - Discover: friction. Ice barely slows the ball; grass stops it.
+{
+  "id": "newton.w2.01", "name": "Icy Path", "goal": "Slide over the ice and stop on the flowers",
+  "concept": "friction", "syllabus": [ "CBSE Class 8 · Friction" ],
+  "why": "Ice is slippery, so the ball keeps its speed. The grass grips it and brings it to a stop.",
+  "whyStudent": "Friction slows the ball by μg every second. On ice μ is tiny (0.04); on grass it is 0.4, ten times stronger.",
+  "formula": "deceleration = μ g",
+  "example": "On ice: {=0.04*g:2} m/s² of slowing. On grass: {=0.4*g:2} m/s². The ball left the ramp at about {=sqrt(2*g*ramp.height):2} m/s.",
+  "stopText": "Not on the flowers!", "timeLimit": 12, "par": 1,
+  "view": [ -3.4, -0.4, 8.2, 3.2 ],
+  "surfaces": [
+    { "look": "ice", "points": [ [ -8, 0 ], [ 4, 0 ] ], "friction": 0.04, "restitution": 0.2 },
+    { "look": "ground", "points": [ [ 4, 0 ], [ 16, 0 ] ], "friction": 0.4, "restitution": 0.2 }
+  ],
+  "zones": [ { "id": "patch", "look": "patch", "rect": [ 5.2, 0, 5.9, 0.6 ] } ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 0.15 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ]
+}
