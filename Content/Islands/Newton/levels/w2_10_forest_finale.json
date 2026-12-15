@@ -1,0 +1,26 @@
+// World 2, level 10 - Boss machine: ramp, brake and trampoline. Slow the ball on the grass, bounce it into the hollow log.
+{
+  "id": "newton.w2.10", "name": "Forest Finale", "goal": "Roll, brake, drop onto the mushroom and bounce into the basket",
+  "concept": "forces-in-a-chain", "syllabus": [ "CBSE Class 9 · Force and Laws of Motion", "CBSE Class 8 · Friction" ],
+  "why": "Each part changes the ball's motion: the ramp speeds it up, the brake slows it, the mushroom turns it upward.",
+  "whyStudent": "Speed from the ramp, minus what the pad and grass take, sets where the ball drops off the ledge; the trampoline then turns its fall by twice its tilt.",
+  "formula": "v² = 2gh − 2(a + μg)s,  turn = 2θ",
+  "example": "Ramp {ramp.height:2} m, brake {brake.strength:1} m/s², tilt {bouncer.tilt:0}°: the ball left the ledge at {ball.exitSpeed:2} m/s.",
+  "stopText": "Not in the basket!", "timeLimit": 12, "par": 3,
+  "view": [ -3.4, -0.5, 11.6, 4.6 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 1.5 ], [ 5, 1.5 ], [ 5, 0 ], [ 20, 0 ] ], "friction": 0.1, "restitution": 0.2 },
+    { "look": "wall", "points": [ [ 9.2, 0 ], [ 9.2, 0.6 ], [ 10.8, 0.6 ], [ 10.8, 0 ] ], "friction": 0.5, "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 9.35, 1.05 ], [ 9.35, 0.6 ] ], "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 10.65, 0.6 ], [ 10.65, 1.05 ] ], "restitution": 0.3 }
+  ],
+  "zones": [ { "id": "basket", "look": "basket", "rect": [ 9.4, 0.6, 10.6, 1.05 ] } ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 1.65 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [
+    { "id": "ramp", "pos": [ 0, 1.5 ], "accepts": [ "ramp" ] },
+    { "id": "pad", "pos": [ 1.2, 1.5 ], "accepts": [ "brake" ] },
+    { "id": "tramp", "pos": [ 6.5, 0 ], "accepts": [ "bouncer" ], "facing": -1 }
+  ],
+  "tray": [ { "part": "ramp", "count": 1, "params": { "height": { "min": 1.8, "default": 1.9 } } }, { "part": "brake", "count": 1 }, { "part": "bouncer", "count": 1 } ],
+  "goals": [ { "type": "enter", "body": "ball", "zone": "basket" } ]
+}
