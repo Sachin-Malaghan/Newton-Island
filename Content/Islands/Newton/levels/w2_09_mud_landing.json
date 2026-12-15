@@ -1,0 +1,25 @@
+// World 2, level 9 - Challenge: fire the ball onto a muddy ledge. The mud must stop it before the far edge.
+{
+  "id": "newton.w2.09", "name": "Mud Landing", "goal": "Land the ball on the muddy ledge and stop it on the flowers",
+  "concept": "friction-stops-motion", "syllabus": [ "CBSE Class 8 · Friction", "CBSE Class 11 · Motion in a Plane" ],
+  "why": "Land too fast and even the mud can't stop the ball before the edge. A gentle, well-aimed shot sticks.",
+  "whyStudent": "After landing, mud (μ = 0.7) slows the ball by about {=0.7*g:1} m/s². Its sideways speed on landing, v cosθ, sets how far it slides: s = (v cosθ)² ÷ 2μg.",
+  "formula": "s = (v cosθ)² ÷ 2μg",
+  "example": "v = {launcher.speed:1} m/s, θ = {launcher.angle:0}°  →  sideways speed {=launcher.speed*cos(launcher.angle):2} m/s, slide ≈ {=(launcher.speed*cos(launcher.angle))^2/(2*0.7*g):2} m in the mud.",
+  "stopText": "Not on the flowers!", "timeLimit": 10, "par": 1,
+  "view": [ -2.4, -1.0, 12.4, 5.4 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 6, 0 ] ], "friction": 0.5, "restitution": 0.3 },
+    { "look": "mud", "points": [ [ 6, 0 ], [ 6, 2 ], [ 9.4, 2 ], [ 9.4, -0.6 ] ], "friction": 0.7, "restitution": 0.1 },
+    { "look": "ground", "points": [ [ 9.4, -0.6 ], [ 12, -0.6 ], [ 12.4, 0 ], [ 20, 0 ] ], "friction": 0.5, "restitution": 0.3 }
+  ],
+  "zones": [
+    { "id": "patch", "look": "patch", "rect": [ 7.4, 2, 8.4, 2.6 ] },
+    { "id": "pond", "look": "pond", "rect": [ 9.5, -1, 12.2, 0.2 ], "level": -0.15 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ 0, 0.15 ], "on": { "part": "launcher", "anchor": "muzzle" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "launcher" ] } ],
+  "tray": [ { "part": "launcher", "count": 1, "params": { "speed": { "default": 6 } } } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ],
+  "fails": [ { "body": "ball", "zone": "pond", "say": "Splash!" } ]
+}
