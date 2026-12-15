@@ -1,0 +1,21 @@
+// World 2, level 4 - Practise: rough and smooth. A strip of sticky mud eats most of the ball's speed.
+{
+  "id": "newton.w2.04", "name": "Mud Run", "goal": "Get through the mud and stop on the flowers",
+  "concept": "rough-and-smooth", "syllabus": [ "CBSE Class 8 · Friction" ],
+  "why": "Mud grips hard and steals speed fast. Start high enough to get through it, but not so high you roll past the flowers.",
+  "whyStudent": "Each surface takes away energy μ m g s: mud (μ = 0.7) over 1.5 m takes a lot, grass (μ = 0.2) much less. What is left decides where the ball stops.",
+  "formula": "m g h = μ₁ m g s₁ + μ₂ m g s₂",
+  "example": "h = {ramp.height:2} m: the mud uses up 0.7 × 1.5 = 1.05 m of height, leaving {=ramp.height-1.05:2} m for the grass: s₂ ≈ {=(ramp.height-1.05)/0.2:2} m.",
+  "stopText": "Not on the flowers!", "timeLimit": 12, "par": 1,
+  "view": [ -3.4, -0.4, 8.2, 3.2 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 1, 0 ] ], "friction": 0.0, "restitution": 0.2 },
+    { "look": "mud", "points": [ [ 1, 0 ], [ 2.5, 0 ] ], "friction": 0.7, "restitution": 0.1 },
+    { "look": "ground", "points": [ [ 2.5, 0 ], [ 16, 0 ] ], "friction": 0.2, "restitution": 0.2 }
+  ],
+  "zones": [ { "id": "patch", "look": "patch", "rect": [ 4.6, 0, 5.4, 0.6 ] } ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 0.15 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ]
+}
