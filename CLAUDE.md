@@ -197,3 +197,22 @@ needs it at runtime, and mark platform-specific ones `Optional`.
   `bash Tools/SimHarness/add_level.sh <file> <id> "<Name>"` registers it in island.json, runs the solver
   checks for it, and commits + pushes it only if every check passes. A body that starts resting on a slope
   must sit exactly one radius off the surface (to ~1e-7 m) or it is treated as overlapping and falls through.
+
+## Adventure map, smoother grabbing, 30 levels (user request 2026-12-15)
+
+- **Grabbing (must never miss):** `FCIGame::TryGrab` takes the nearest grip within 12% of screen height (17%
+  for a launcher), else the body of any part grabs that part's grip. Drags are **relative** to where the
+  finger went down (`GripStartPointer`/`GripStartValues`), so nothing jumps on touch. A brake pad that can
+  move to a free spot: touching the pad moves it (snapping by where the pad lands), touching above it turns
+  the knob. Touching the machine during a miss resets it and grabs in the same touch. Buttons fire only
+  on a tap (moved < 5% of screen height). Test `CurioIsles.Input.GrabPartsAnywhere` drags every part of
+  every level by its body and must stay green.
+- **Adventure map** (level select, `DrawLevels` in `CIUI.cpp`): one long island scrolled sideways (drag with
+  glide; `FCIGame::MapScroll`), a region per world in its colours with a landmark (windmill, giant
+  mushroom, mesa + balloon, water wheel), a dotted trail through the stops, Bolt on the current stop, star
+  counter, misty "more islands" at the end. **Worlds open in order**: a world's first stop opens when the
+  previous world's last stop is solved, and unreached worlds lie under fog (`FCIGame::IsUnlocked`).
+  `ci.UnlockAll` opens everything.
+- **Worlds and levels (30):** World 1 Motion Meadow (10), World 2 Force Forest (5: Icy Path, Ice Rink,
+  Mushroom Bounce, Mud Run, Forest Run), World 3 Gravity Cliffs (10), World 4 Energy Waterworks (5: Up the
+  Hill, Valley Roll, Aqueduct Tower, Bounce Up, The Waterworks). Surface looks `ice` and `mud`.

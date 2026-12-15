@@ -210,7 +210,9 @@ bool FCIGrabAnywhere::RunTest(const FString& Parameters)
 	}
 
 	// Touching the machine during the "miss" moment resets it and grabs at once.
-	Game.StartLevel(1, 0);
+	int32 Cliffs = 0;
+	for (int32 Wi = 0; Wi < (int32)Game.Island.Worlds.size(); ++Wi) { if (Game.Island.Worlds[Wi].Id == "gravity-cliffs") { Cliffs = Wi; } }
+	Game.StartLevel(Cliffs, 0);   // First Shot: a launcher level
 	Frame(FVector2D(-100, -100), false, false, false);
 	Game.Act(ECIAction::Run);
 	for (int32 K = 0; K < 60 * 10 && Game.Phase != ECIPhase::Result; ++K) { Frame(FVector2D(-100, -100), false, false, false); }
