@@ -1,0 +1,24 @@
+// World 4, level 6 - Practise: two hills. Enough energy for the first, then stop on top of the second, lower one.
+{
+  "id": "newton.w4.06", "name": "Twin Hills", "goal": "Roll over the big hill and stop on top of the small one",
+  "concept": "energy-budget", "syllabus": [ "CBSE Class 9 · Work and Energy" ],
+  "why": "The ball must get over the tall hill first, so it needs a high start - then the grass on the small hill has to soak up what is left.",
+  "whyStudent": "To clear the 1.2 m hill the ball needs h > 1.2 m. It arrives on the 0.6 m hilltop with energy for g (h − 0.6) per kilogram, used up by the grass: s = (h − 0.6) ÷ μ.",
+  "formula": "s = (h − H) ÷ μ",
+  "example": "h = {ramp.height:2} m, second hill H = 0.6 m, μ = 0.8  →  s = {=(ramp.height-0.6)/0.8:2} m along the top.",
+  "stopText": "Not on the flowers!", "timeLimit": 14, "par": 1,
+  "view": [ -3.4, -1.0, 14.6, 3.8 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 2, 0 ], [ 3.5, 1.2 ], [ 4.3, 1.2 ], [ 5.8, 0 ], [ 7, 0 ], [ 8, 0.6 ] ], "friction": 0, "restitution": 0.2 },
+    { "look": "ground", "points": [ [ 8, 0.6 ], [ 10.6, 0.6 ], [ 11, -0.6 ], [ 13.6, -0.6 ], [ 14, 0 ], [ 20, 0 ] ], "friction": 0.8, "restitution": 0.2 }
+  ],
+  "zones": [
+    { "id": "patch", "look": "patch", "rect": [ 8.8, 0.6, 9.8, 1.2 ] },
+    { "id": "pool", "look": "pond", "rect": [ 10.8, -1, 13.8, 0.2 ], "level": -0.15 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 0.15 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ],
+  "fails": [ { "body": "ball", "zone": "pool", "say": "Splash!" } ]
+}
