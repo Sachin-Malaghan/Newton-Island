@@ -172,14 +172,15 @@ namespace
 		const auto& Pts = Surf.Points;
 		if (Surf.Look == "basket") { return; }   // drawn with its zone
 		const bool bTrack = Surf.Look == "track";
-		if (Surf.Look == "ground" || bTrack)
+		const bool bIce = Surf.Look == "ice", bMud = Surf.Look == "mud";
+		if (Surf.Look == "ground" || bTrack || bIce || bMud)
 		{
 			TArray<FVector2D> Poly;
 			for (const FVec2& P : Pts) { Poly.Add(V(P)); }
 			Poly.Add(FVector2D(Pts.back().X, S.Bottom));
 			Poly.Add(FVector2D(Pts.front().X, S.Bottom));
-			const FLinearColor Deep = bTrack ? Col(0xb58657) : Col(S.T.GroundDark);
-			const FLinearColor Top = bTrack ? Col(0xd6a86f) : Col(S.T.Ground);
+			const FLinearColor Deep = bTrack ? Col(0xb58657) : (bIce ? Col(0x7fb8d6) : (bMud ? Col(0x5e4430) : Col(S.T.GroundDark)));
+			const FLinearColor Top = bTrack ? Col(0xd6a86f) : (bIce ? Col(0xcdeefa) : (bMud ? Col(0x7a5a3c) : Col(S.T.Ground)));
 			D.Polygon(Poly, Deep);
 			// A band of the lighter colour along the surface, then a bright lip.
 			for (size_t I = 0; I + 1 < Pts.size(); ++I)
@@ -209,6 +210,24 @@ namespace
 						D.Quad(V(C - Dir * 0.09), V(C + Dir * 0.09), V(C + Dir * 0.09 + N * 0.06), V(C - Dir * 0.09 + N * 0.06), Col(0x7a5236));
 					}
 					D.Line(A.X + N.X * 0.075, A.Y + N.Y * 0.075, B.X + N.X * 0.075, B.Y + N.Y * 0.075, 0.035, Col(0x5b6070));
+				}
+				return;
+			}
+			if (bIce)
+			{
+				// Shine streaks on the ice.
+				for (size_t I = 0; I + 1 < Pts.size(); ++I)
+				{
+					for (double X = Pts[I].X + 0.3; X < Pts[I + 1].X - 0.3; X += 0.9) { D.Line(X, Pts[I].Y - 0.12, X + 0.35, Pts[I].Y - 0.12, 0.03, FLinearColor(1, 1, 1, 0.7f)); }
+				}
+				return;
+			}
+			if (bMud)
+			{
+				// Puddles and bubbles in the mud.
+				for (size_t I = 0; I + 1 < Pts.size(); ++I)
+				{
+					for (double X = Pts[I].X + 0.25; X < Pts[I + 1].X - 0.2; X += 0.55) { D.Ellipse(X, Pts[I].Y - 0.08, 0.16, 0.04, Col(0x4a3424), 12); }
 				}
 				return;
 			}
@@ -642,6 +661,41 @@ namespace
 		const double W = D.ScreenW, H = D.ScreenH, Time = G.RealTime;
 		const CI::FWorldDef* World = G.CurrentWorld();
 		const bool bCliffs = World && World->Id == "gravity-cliffs";
+		if (World && World->Id == "force-forest")
+		{
+			// Tall dark trees and giant spotted mushrooms.
+			for (int I = 0; I < 9; ++I)
+			{
+				const double X = W * (0.03 + 0.12 * I) + Hash(I * 1.9) * W * 0.04, Sz = H * (0.12 + 0.07 * Hash(I * 3.7));
+				DrawTree(D, X, Base - H * 0.01, Sz, CIMix(Col(T.Hills[2]), Col(0x1f5a36), 0.55f), FMath::Sin(Time * 0.7 + I) * Sz * 0.02);
+			}
+			for (int I = 0; I < 4; ++I)
+			{
+				const double X = W * (0.15 + 0.24 * I), Y = Base + H * 0.03, S2 = H * (0.05 + 0.025 * Hash(I + 2.0));
+				D.RoundRect(X - S2 * 0.18, Y - S2 * 0.9, X + S2 * 0.18, Y, S2 * 0.1, Col(0xfff1dc));
+				D.Ellipse(X, Y - S2 * 0.92, S2 * 0.7, S2 * 0.42, Col(0xe8504a), 24);
+				for (int K = 0; K < 3; ++K) { D.Circle(X - S2 * 0.3 + K * S2 * 0.3, Y - S2 * 1.05, S2 * 0.08, FLinearColor::White, 10); }
+			}
+			return;
+		}
+		if (World && World->Id == "energy-waterworks")
+		{
+			// An aqueduct on arches across the hills, and a turning water wheel.
+			const double AY = Base - H * 0.1;
+			const FLinearColor Stone = CIMix(Col(0xd8cfbb), Col(T.SkyBottom), 0.25f);
+			D.Rect(0, AY - H * 0.025, W, AY, Stone);
+			D.Rect(0, AY - H * 0.035, W, AY - H * 0.025, Col(0x6fd0f2, 0.9f));
+			for (double X = H * 0.02; X < W; X += H * 0.16) { D.Rect(X, AY, X + H * 0.035, Base + H * 0.05, Stone); }
+			const double WX = W * 0.72, WY = Base - H * 0.02, R = H * 0.07;
+			D.Ring(WX, WY, R * 0.85, R, Col(0x8a5a2b), 32);
+			for (int K = 0; K < 10; ++K)
+			{
+				const double A = Time * 0.7 + K * PI / 5;
+				D.Line(WX, WY, WX + FMath::Cos(A) * R, WY + FMath::Sin(A) * R, R * 0.08, Col(0xa8703f));
+			}
+			D.Circle(WX, WY, R * 0.15, Col(0x5b4a3a), 14);
+			return;
+		}
 		D.SetScreenSpace();
 		if (bCliffs)
 		{
