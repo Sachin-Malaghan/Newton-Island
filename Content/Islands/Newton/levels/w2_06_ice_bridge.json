@@ -1,0 +1,25 @@
+// World 2, level 6 - Practise: grass, then ice, then grass. Friction only acts where the ground is rough.
+{
+  "id": "newton.w2.06", "name": "Ice Bridge", "goal": "Cross the frozen bridge and stop on the flowers",
+  "concept": "friction-changes-with-surface", "syllabus": [ "CBSE Class 8 · Friction" ],
+  "why": "The grass slows the ball, the ice hardly does, then the grass slows it again. Add up all three.",
+  "whyStudent": "Energy lost = μ₁ g s₁ + μ₂ g s₂ + ... per kilogram: grass (μ = 0.3) for 2 m, ice (μ = 0.03) for 3 m, then grass again until it stops.",
+  "formula": "g h = Σ μ g s",
+  "example": "h = {ramp.height:2} m: the first grass uses 0.6 m of height, the ice 0.09 m, leaving {=ramp.height-0.69:2} m: about {=(ramp.height-0.69)/0.3:2} m more on the grass.",
+  "stopText": "Not on the flowers!", "timeLimit": 14, "par": 1,
+  "view": [ -3.4, -1.0, 10.6, 3.2 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 0, 0 ], [ 2, 0 ] ], "friction": 0.3, "restitution": 0.2 },
+    { "look": "ice", "points": [ [ 2, 0 ], [ 5, 0 ] ], "friction": 0.03, "restitution": 0.2 },
+    { "look": "ground", "points": [ [ 5, 0 ], [ 8.6, 0 ], [ 9.0, -0.6 ], [ 11.6, -0.6 ], [ 12, 0 ], [ 20, 0 ] ], "friction": 0.3, "restitution": 0.2 }
+  ],
+  "zones": [
+    { "id": "patch", "look": "patch", "rect": [ 6.4, 0, 7.2, 0.6 ] },
+    { "id": "pond", "look": "pond", "rect": [ 8.8, -1, 11.8, 0.1 ], "level": -0.15 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 0.15 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ],
+  "fails": [ { "body": "ball", "zone": "pond", "say": "Splash!" } ]
+}
