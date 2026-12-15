@@ -1,0 +1,24 @@
+// World 4, level 9 - Challenge: a roller-coaster track. Energy carries the ball over every bump - if there is enough of it.
+{
+  "id": "newton.w4.09", "name": "Roller Coaster", "goal": "Ride the coaster over both bumps and stop on the flowers",
+  "concept": "energy-on-a-track", "syllabus": [ "CBSE Class 9 · Work and Energy" ],
+  "why": "With no friction on the track, the ball's speed at any point depends only on how far below its start it is.",
+  "whyStudent": "On a frictionless track ½ v² = g (h_start − h): every bump lower than the start can be climbed. Only the grassy ledge at the end takes energy away.",
+  "formula": "½ v² = g (h_start − h)",
+  "example": "Starting {=1.5+ramp.height:2} m up, at the 0.73 m bump the ball still moves at {=sqrt(2*g*(0.77+ramp.height)):2} m/s.",
+  "stopText": "Not on the flowers!", "timeLimit": 16, "par": 1,
+  "view": [ -3.4, -1.0, 18.2, 4.2 ],
+  "surfaces": [
+    { "look": "track", "points": [ [ -8, 1.5 ], [ 1, 1.5 ], [ 5.1, 0 ], [ 6, 0 ], [ 8, 0.73 ], [ 8.8, 0.73 ], [ 10.8, 0 ], [ 11.6, 0 ], [ 13.2, 0.58 ] ], "friction": 0, "restitution": 0.2 },
+    { "look": "ground", "points": [ [ 13.2, 0.58 ], [ 15.6, 0.58 ], [ 16, -0.6 ], [ 18.6, -0.6 ], [ 19, 0 ], [ 26, 0 ] ], "friction": 0.7, "restitution": 0.2 }
+  ],
+  "zones": [
+    { "id": "patch", "look": "patch", "rect": [ 14.0, 0.58, 14.5, 1.2 ] },
+    { "id": "pool", "look": "pond", "rect": [ 15.8, -1, 18.8, 0.2 ], "level": -0.15 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 1.65 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 1.5 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ],
+  "fails": [ { "body": "ball", "zone": "pool", "say": "Splash!" } ]
+}
