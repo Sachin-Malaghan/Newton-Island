@@ -1,0 +1,24 @@
+// World 4, level 1 - Discover: energy. To roll up a hill, the ball must start higher than the hilltop.
+{
+  "id": "newton.w4.01", "name": "Up the Hill", "goal": "Roll up the hill and stop on the flowers at the top",
+  "concept": "energy-conservation", "syllabus": [ "CBSE Class 9 · Work and Energy" ],
+  "why": "The ball can only climb as high as it started. Start a little higher than the hill and it just makes it over the top.",
+  "whyStudent": "Energy is conserved: m g h at the start becomes speed, then height again. On the 1 m hilltop the energy left over, m g (h − 1), is used up by the grass: s = (h − 1) ÷ μ.",
+  "formula": "m g h = m g H + μ m g s",
+  "example": "h = {ramp.height:2} m, hill H = 1.0 m, μ = 0.5  →  s = ({ramp.height:2} − 1.0) ÷ 0.5 = {=(ramp.height-1)/0.5:2} m along the top.",
+  "stopText": "Not on the flowers!", "timeLimit": 14, "par": 1,
+  "view": [ -3.4, -1.0, 12.4, 3.6 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 3, 0 ], [ 6, 1.0 ] ], "friction": 0, "restitution": 0.2 },
+    { "look": "ground", "points": [ [ 6, 1.0 ], [ 8.6, 1.0 ], [ 9.1, -0.6 ], [ 11.6, -0.6 ], [ 12, 0 ], [ 20, 0 ] ], "friction": 0.5, "restitution": 0.2 }
+  ],
+  "zones": [
+    { "id": "patch", "look": "patch", "rect": [ 6.6, 1.0, 7.4, 1.6 ] },
+    { "id": "pool", "look": "pond", "rect": [ 8.9, -1, 11.8, 0.3 ], "level": -0.15 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 0.15 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ],
+  "fails": [ { "body": "ball", "zone": "pool", "say": "Splash!" } ]
+}

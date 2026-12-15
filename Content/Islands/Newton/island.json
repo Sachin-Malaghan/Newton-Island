@@ -26,6 +26,13 @@
       "theme": { "skyTop": "#8ec9e8", "skyBottom": "#ffe2b8", "hillFar": "#f2c48d", "hillMid": "#e5a568", "hillNear": "#cf8a4f",
                  "ground": "#d9925a", "groundDark": "#a8633a", "accent": "#ff6f59", "sun": "#fff0c9" },
       "levels": [ "levels/w3_01_first_shot.json", "levels/w3_02_over_the_wall.json", "levels/w3_03_canyon_shot.json", "levels/w3_04_low_bridge.json", "levels/w3_05_drop_and_bounce.json", "levels/w3_06_cliff_top.json", "levels/w3_07_the_window.json", "levels/w3_08_down_the_valley.json", "levels/w3_09_bounce_over.json", "levels/w3_10_grand_canyon.json" ]
+    },
+    {
+      "id": "energy-waterworks", "number": 4, "name": "Energy Waterworks",
+      "teaches": "Potential and kinetic energy, conservation, work",
+      "theme": { "skyTop": "#7fc4ee", "skyBottom": "#e8f4ff", "hillFar": "#bfe0c8", "hillMid": "#93c9a6", "hillNear": "#6fae86",
+                 "ground": "#6aa874", "groundDark": "#457a52", "accent": "#3fa9d8", "sun": "#fff4cf" },
+      "levels": [ "levels/w4_01_up_the_hill.json" ]
     }
   ]
 }
