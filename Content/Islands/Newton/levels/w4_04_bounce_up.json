@@ -1,0 +1,20 @@
+// World 4, level 4 - Practise: a bounce never goes back as high as the drop. Aim it up onto the ledge.
+{
+  "id": "newton.w4.04", "name": "Bounce Up", "goal": "Bounce the ball up onto the ledge and stop it on the flowers",
+  "concept": "energy-lost-in-a-bounce", "syllabus": [ "CBSE Class 9 · Work and Energy" ],
+  "why": "Every bounce loses a little energy, so the ball comes back lower than it fell. The ledge is low enough to reach.",
+  "whyStudent": "The trampoline returns 85% of the speed, so 0.85² ≈ 72% of the energy: dropped from 5 m, the ball can rise to about {=0.72*4.6:1} m.",
+  "formula": "h_after ≈ e² × h_before",
+  "example": "Tilt {bouncer.tilt:0}° sends the bounce {=2*bouncer.tilt:0}° from straight up, with about 72% of the energy it fell with.",
+  "stopText": "Not on the flowers!", "timeLimit": 10, "par": 1,
+  "view": [ -3, -0.5, 8.6, 6.0 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 3, 0 ] ], "friction": 0.6, "restitution": 0.3 },
+    { "look": "ground", "points": [ [ 3, 0 ], [ 3, 2 ], [ 7, 2 ], [ 7, 0 ], [ 20, 0 ] ], "friction": 0.6, "restitution": 0.2 }
+  ],
+  "zones": [ { "id": "patch", "look": "patch", "rect": [ 3.6, 2, 4.8, 2.6 ] } ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ 0, 5.0 ] } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "bouncer" ], "facing": -1 } ],
+  "tray": [ { "part": "bouncer", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ]
+}
