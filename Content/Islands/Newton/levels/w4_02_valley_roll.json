@@ -1,0 +1,24 @@
+// World 4, level 2 - Practise: down a valley and up the far side. Height in becomes speed, then height again.
+{
+  "id": "newton.w4.02", "name": "Valley Roll", "goal": "Roll through the valley and stop on the flowers on the far ledge",
+  "concept": "energy-changes-form", "syllabus": [ "CBSE Class 9 · Work and Energy" ],
+  "why": "Rolling down, the ball trades height for speed; climbing up, it trades the speed back for height.",
+  "whyStudent": "Potential energy m g h turns into kinetic energy ½ m v² and back. The ball reaches the 1.2 m ledge with energy for m g (1.5 + h − 1.2) left, which the grass uses up.",
+  "formula": "m g h = ½ m v²",
+  "example": "Starting {=1.5+ramp.height:2} m up, at the valley floor v = √(2 × {g:2} × {=1.5+ramp.height:2}) = {=sqrt(2*g*(1.5+ramp.height)):2} m/s.",
+  "stopText": "Not on the flowers!", "timeLimit": 14, "par": 1,
+  "view": [ -3.4, -1.0, 12.6, 4.2 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 1.5 ], [ 1, 1.5 ], [ 3, 0 ], [ 5, 0 ], [ 7, 1.2 ] ], "friction": 0, "restitution": 0.2 },
+    { "look": "ground", "points": [ [ 7, 1.2 ], [ 9.2, 1.2 ], [ 9.6, -0.6 ], [ 12.2, -0.6 ], [ 12.6, 0 ], [ 20, 0 ] ], "friction": 0.6, "restitution": 0.2 }
+  ],
+  "zones": [
+    { "id": "patch", "look": "patch", "rect": [ 7.6, 1.2, 8.4, 1.8 ] },
+    { "id": "pool", "look": "pond", "rect": [ 9.4, -1, 12.4, 0.3 ], "level": -0.15 }
+  ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2, 1.65 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [ { "id": "a", "pos": [ 0, 1.5 ], "accepts": [ "ramp" ] } ],
+  "tray": [ { "part": "ramp", "count": 1 } ],
+  "goals": [ { "type": "rest", "body": "ball", "zone": "patch" } ],
+  "fails": [ { "body": "ball", "zone": "pool", "say": "Splash!" } ]
+}
