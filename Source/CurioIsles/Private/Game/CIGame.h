@@ -142,9 +142,14 @@ public:
 	// machine - pull the launcher back and let go to fire, lift the ramp by its flag, slide the brake knob.
 	TArray<FCIGrip> Grips() const;
 	void DragGrip(const FVector2D& Screen);
+	// Finds what a touch at Screen grabs: a grip, or the body of a part (which grabs that part's grip).
+	bool TryGrab(const FVector2D& Screen);
 	int32 GripGrab = -1;           // Setup.Placed index being tuned
 	ECIGrip GripKind = ECIGrip::RampHeight;
 	FVector2D GripPointer = FVector2D::ZeroVector;
+	FVector2D GripStartPointer = FVector2D::ZeroVector;   // where the finger went down (drags are relative to it)
+	FVector2D GripStartWorld = FVector2D::ZeroVector;     // the grip's position at that moment
+	TArray<double> GripStartValues;                       // the part's slider values at that moment
 	bool bAimArmed = false;        // launcher pulled far enough that letting go fires
 	double AimPower = 0;           // 0..1 while aiming
 	TArray<FVector2D> Trail;       // recent positions of the first body (motion streak)

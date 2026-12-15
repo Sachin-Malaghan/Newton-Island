@@ -109,4 +109,119 @@ bool FCIGameMatchesCore::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Touches every level the way a finger would: press on the BODY of each part (not on its grip), drag, let
+// go. The part must respond every time - a tuned value changes, a launcher fires, a movable pad moves.
+// Also: touching the machine right after a miss must reset it and grab in the same touch.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCIGrabAnywhere, "CurioIsles.Input.GrabPartsAnywhere", CITests::Flags)
+bool FCIGrabAnywhere::RunTest(const FString& Parameters)
+{
+	UCISaveGame* Save = NewObject<UCISaveGame>();
+	Save->AddToRoot();
+	FCIGame Game;
+	Game.bNoSave = true;
+	if (!Game.Init(Save)) { TestTrue(TEXT("game content loads"), false); Save->RemoveFromRoot(); return true; }
+	const double W = 1560, H = 720;
+	FCIKeys NoKeys;
+	auto Frame = [&](const FVector2D& Pos, bool bDown, bool bPressed, bool bReleased)
+	{
+		FCIPointer P;
+		P.bValid = true;
+		P.bTouch = true;
+		P.Pos = Pos;
+		P.bDown = bDown;
+		P.bPressed = bPressed;
+		P.bReleased = bReleased;
+		Game.Tick(1.f / 60.f, P, NoKeys, W, H);
+	};
+	// A press, a drag in steps (as a finger moves over several frames), and a release.
+	auto Gesture = [&](const FVector2D& From, const FVector2D& By)
+	{
+		Frame(From, true, true, false);
+		for (int32 K = 1; K <= 12; ++K) { Frame(From + By * (K / 12.0), true, false, false); }
+		Frame(From + By, false, false, true);
+	};
+	// A point on the part's body, away from its grip.
+	auto BodyPoint = [&](const CI::FPartInstance& Inst) -> FVector2D
+	{
+		const CI::FPartGeometry& G = Inst.Geo;
+		switch (Inst.Part->Behavior)
+		{
+		case CI::EPartBehavior::Ramp: { const CI::FVec2 M = (G.Chains[0].Points[1] + G.Chains[0].Points[2]) * 0.5; return Game.ToScreen(M.X, M.Y); }
+		case CI::EPartBehavior::Launcher: return Game.ToScreen(G.Pivot.X, G.Pivot.Y);
+		case CI::EPartBehavior::Brake: return Game.ToScreen((G.Brakes[0].Min.X + G.Brakes[0].Max.X) * 0.5 - 0.6, G.Base.Y + 0.05);
+		default: return Game.ToScreen(G.Pivot.X, G.Pivot.Y);
+		}
+	};
+
+	for (int32 Wi = 0; Wi < (int32)Game.Island.Worlds.size(); ++Wi)
+	{
+		for (int32 Li = 0; Li < (int32)Game.Island.Worlds[Wi].Levels.size(); ++Li)
+		{
+			const CI::FLevelDef& L = Game.Island.Worlds[Wi].Levels[Li];
+			Game.StartLevel(Wi, Li);
+			Frame(FVector2D(-100, -100), false, false, false);   // let the camera settle
+			for (int32 Pi = 0; Pi < (int32)Game.Setup.Placed.size(); ++Pi)
+			{
+				const int32 Inst = (int32)L.Fixed.size() + Pi;
+				const CI::FPartInstance PartCopy = Game.Sim.Parts[Inst];
+				const std::vector<double> Before = Game.Setup.Placed[Pi].Values;
+				const int32 SlotBefore = Game.Setup.Placed[Pi].Slot;
+				const FVector2D At = BodyPoint(PartCopy);
+				FString What;
+				bool bOk = false;
+				switch (PartCopy.Part->Behavior)
+				{
+				case CI::EPartBehavior::Launcher:
+					Gesture(At, FVector2D(-H * 0.18, H * 0.14));
+					bOk = Game.Phase != ECIPhase::Build;
+					What = TEXT("pulled back and released: it fires");
+					break;
+				case CI::EPartBehavior::Brake:
+				{
+					int32 Free = 0;
+					for (int32 S = 0; S < (int32)L.Slots.size(); ++S) { if (L.Slots[S].AcceptsPart("brake") && Game.Setup.PartInSlot(S) < 0) { ++Free; } }
+					if (Free > 0)
+					{
+						// Drag the pad onto the next free spot.
+						int32 To = -1;
+						for (int32 S = 0; S < (int32)L.Slots.size(); ++S) { if (L.Slots[S].AcceptsPart("brake") && Game.Setup.PartInSlot(S) < 0) { To = S; break; } }
+						Gesture(At, Game.SlotScreen(To) - Game.SlotScreen(SlotBefore));
+						bOk = Game.Setup.Placed[Pi].Slot == To;
+						What = TEXT("dragged to another spot: it moves");
+					}
+					else
+					{
+						Gesture(At, FVector2D(H * 0.15, 0));
+						bOk = Game.Setup.Placed[Pi].Values != Before;
+						What = TEXT("dragged along: braking changes");
+					}
+					break;
+				}
+				default:
+					Gesture(At, FVector2D(H * 0.04, -H * 0.12));
+					bOk = Game.Setup.Placed[Pi].Values != Before;
+					What = TEXT("grabbed by its body and dragged: its value changes");
+					break;
+				}
+				TestTrue(FString::Printf(TEXT("%hs, %hs %s"), L.Id.c_str(), PartCopy.Part->Id.c_str(), *What), bOk);
+				if (Game.Phase != ECIPhase::Build) { Game.Act(ECIAction::Retry); }
+			}
+		}
+	}
+
+	// Touching the machine during the "miss" moment resets it and grabs at once.
+	Game.StartLevel(1, 0);
+	Frame(FVector2D(-100, -100), false, false, false);
+	Game.Act(ECIAction::Run);
+	for (int32 K = 0; K < 60 * 10 && Game.Phase != ECIPhase::Result; ++K) { Frame(FVector2D(-100, -100), false, false, false); }
+	const bool bMissed = Game.Phase == ECIPhase::Result && !Game.bSuccess;
+	TestTrue(TEXT("the untouched first shot misses"), bMissed);
+	const CI::FPartInstance Launcher = Game.Sim.Parts[0];
+	Gesture(BodyPoint(Launcher), FVector2D(-H * 0.2, H * 0.12));
+	TestTrue(TEXT("a pull during the miss resets the level and fires again"), Game.Phase == ECIPhase::Running && Game.Attempts == 2);
+
+	Save->RemoveFromRoot();
+	return true;
+}
+
 #endif

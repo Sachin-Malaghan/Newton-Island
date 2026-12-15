@@ -253,38 +253,25 @@ void FCIGame::HandlePointer(const FCIPointer& P)
 			if (Buttons[I].Box.IsInside(P.Pos)) { HoverButton = I; break; }
 		}
 	}
-	const bool bEditing = Screen == ECIScreen::Playing && Phase == ECIPhase::Build && CurrentLevel();
+	bool bEditing = Screen == ECIScreen::Playing && Phase == ECIPhase::Build && CurrentLevel();
 
 	if (P.bPressed)
 	{
 		PressPos = P.Pos;
 		PressButton = HoverButton;
-		if (PressButton >= 0 || !bEditing) { return; }
+		if (PressButton >= 0) { return; }
 
-		// Grips on the machine come first: grab and drag, no selecting.
+		// After a miss, touching the machine resets it at once and grabs in the same touch:
+		// no waiting for the automatic reset.
+		if (!bEditing && Screen == ECIScreen::Playing && Phase == ECIPhase::Result && !bSuccess && CurrentLevel())
 		{
-			int32 Best = -1;
-			double BestD = 1e18;
-			const TArray<FCIGrip> All = Grips();
-			for (int32 I = 0; I < All.Num(); ++I)
-			{
-				const double Reach = ScreenH * (All[I].Kind == ECIGrip::LauncherAim ? 0.11 : 0.085);
-				const double D = FVector2D::Distance(P.Pos, ToScreen(All[I].World.X, All[I].World.Y));
-				if (D < Reach && D < BestD) { BestD = D; Best = I; }
-			}
-			if (Best >= 0)
-			{
-				GripGrab = All[Best].Placed;
-				GripKind = All[Best].Kind;
-				GripPointer = P.Pos;
-				bAimArmed = false;
-				AimPower = 0;
-				bHintDone = true;
-				Selected = -1;
-				DragGrip(P.Pos);
-				return;
-			}
+			Retry();
+			bEditing = true;
 		}
+		if (!bEditing) { return; }
+
+		// A grip or the body of a part: grab it and drag, no selecting.
+		if (TryGrab(P.Pos)) { return; }
 
 		const double Grab = ScreenH * 0.035;
 		for (int32 I = 0; I < Sliders.Num(); ++I)
@@ -346,7 +333,9 @@ void FCIGame::HandlePointer(const FCIPointer& P)
 		{
 			Drag.Screen = P.Pos;
 			const std::string& PartId = CurrentLevel()->Tray[Drag.Tray].Part;
-			Drag.HoverSlot = BestSlotFor(P.Pos, PartId, Drag.FromPlaced);
+			// Snap by where the part itself would land, not where the finger is on it.
+			const FVector2D GrabOffset = Drag.FromPlaced >= 0 ? Drag.Start - SlotScreen(Setup.Placed[Drag.FromPlaced].Slot) : FVector2D::ZeroVector;
+			Drag.HoverSlot = BestSlotFor(P.Pos - GrabOffset, PartId, Drag.FromPlaced);
 			Drag.bValid = Drag.HoverSlot >= 0;
 		}
 	}
@@ -365,10 +354,7 @@ void FCIGame::HandlePointer(const FCIPointer& P)
 				if (bFire) { Run(); }
 			}
 			else if (SliderGrab >= 0) { /* value already applied while dragging */ }
-			else if (Drag.bPending)
-			{
-				ShowToast(TEXT("Drag its glowing grip to tune it"), 1.6);
-			}
+			else if (Drag.bPending) { /* a tap on a movable part: nothing to do */ }
 			else if (Drag.bActive)
 			{
 				if (Drag.bValid) { Place(Drag.Tray, Drag.FromPlaced, Drag.HoverSlot); }
@@ -457,6 +443,78 @@ void FCIGame::SetParam(int32 Placed, const char* ParamId, double Value)
 	if (S.Param >= 0) { SetSliderValue(S, Value); }
 }
 
+bool FCIGame::TryGrab(const FVector2D& Screen2)
+{
+	const CI::FLevelDef* L = CurrentLevel();
+	if (!L) { return false; }
+	const TArray<FCIGrip> All = Grips();
+
+	// 1. The nearest grip, with a generous reach (a fingertip covers ~7% of a phone's height).
+	int32 Best = -1;
+	double BestD = 1e18;
+	auto Movable = [&](int32 Placed)
+	{
+		const std::string& PartId = L->Tray[Setup.Placed[Placed].Tray].Part;
+		for (int32 S = 0; S < (int32)L->Slots.size(); ++S)
+		{
+			if (L->Slots[S].AcceptsPart(PartId) && Setup.PartInSlot(S) < 0) { return true; }
+		}
+		return false;
+	};
+	for (int32 I = 0; I < All.Num(); ++I)
+	{
+		// A pad that can also be moved keeps its knob target small, so grabbing the pad itself moves it.
+		const bool bSmall = All[I].Kind == ECIGrip::BrakeStrength && Movable(All[I].Placed);
+		const double Reach = ScreenH * (All[I].Kind == ECIGrip::LauncherAim ? 0.17 : (bSmall ? 0.055 : 0.12));
+		// ...and a touch on the pad itself (below the knob's level) is always a move, however zoomed out.
+		if (bSmall && Screen2.Y > ToScreen(All[I].World.X, All[I].World.Y - 0.3).Y) { continue; }
+		const double D = FVector2D::Distance(Screen2, ToScreen(All[I].World.X, All[I].World.Y));
+		if (D < Reach && D < BestD) { BestD = D; Best = I; }
+	}
+
+	// 2. Otherwise the body of a part grabs that part's grip - except a part that can be moved to
+	//    another spot (a brake pad with free spots), whose body moves it and whose knob tunes it.
+	if (Best < 0)
+	{
+		const int32 Placed = PlacedPartAt(Screen2);
+		if (Placed >= 0)
+		{
+			const int32 FreeSpots = Movable(Placed) ? 1 : 0;
+			for (int32 I = 0; I < All.Num(); ++I)
+			{
+				if (All[I].Placed != Placed) { continue; }
+				if (All[I].Kind == ECIGrip::BrakeStrength && FreeSpots > 0) { break; }
+				Best = I;
+				break;
+			}
+			if (Best < 0)
+			{
+				Drag = FDrag();
+				Drag.bPending = true;
+				Drag.FromPlaced = Placed;
+				Drag.Tray = Setup.Placed[Placed].Tray;
+				Drag.Start = Screen2;
+				Drag.Screen = Screen2;
+				return true;
+			}
+		}
+	}
+	if (Best < 0) { return false; }
+
+	GripGrab = All[Best].Placed;
+	GripKind = All[Best].Kind;
+	GripPointer = Screen2;
+	GripStartPointer = Screen2;
+	GripStartWorld = All[Best].World;
+	GripStartValues.Reset();
+	for (double V : Setup.Placed[GripGrab].Values) { GripStartValues.Add(V); }
+	bAimArmed = false;
+	AimPower = 0;
+	bHintDone = true;
+	Selected = -1;
+	return true;
+}
+
 void FCIGame::DragGrip(const FVector2D& Screen2)
 {
 	const CI::FLevelDef* L = CurrentLevel();
@@ -466,24 +524,32 @@ void FCIGame::DragGrip(const FVector2D& Screen2)
 	if (Inst >= (int32)Sim.Parts.size()) { return; }
 	const CI::FPartGeometry G = Sim.Parts[Inst].Geo;
 	const CI::FTrayItem& Item = L->Tray[Setup.Placed[GripGrab].Tray];
-	const CI::FVec2 W = ToWorld(Screen2);
+	const CI::FPartDef* Def = Island.Catalog.Find(Item.Part);
+	if (!Def) { return; }
+	// Drags are relative: the part moves by as much as the finger has moved since it went down,
+	// so nothing jumps when you touch it, wherever on the part you touched.
+	const CI::FVec2 Delta((Screen2.X - GripStartPointer.X) / CamScale, (GripStartPointer.Y - Screen2.Y) / CamScale);
+	auto Start = [&](const char* Id) { const int32 I = Def->ParamIndex(Id); return I >= 0 && I < GripStartValues.Num() ? GripStartValues[I] : 0.0; };
 	switch (GripKind)
 	{
 	case ECIGrip::RampHeight:
-		SetParam(GripGrab, "height", W.Y - 0.75 - G.Base.Y);
+		SetParam(GripGrab, "height", Start("height") + Delta.Y);
 		break;
 	case ECIGrip::Tilt:
 	{
-		const double DX = (W.X - G.Pivot.X) * G.Facing, DY = W.Y - 0.45 - G.Pivot.Y;
+		// The raised end of the pad follows the finger.
+		const CI::FVec2 End(GripStartWorld.X + Delta.X, GripStartWorld.Y - 0.45 + Delta.Y);
+		const double DX = (End.X - G.Pivot.X) * G.Facing, DY = End.Y - G.Pivot.Y;
 		SetParam(GripGrab, "tilt", FMath::RadiansToDegrees(FMath::Atan2(DY, FMath::Max(DX, 0.05))));
 		break;
 	}
 	case ECIGrip::BrakeStrength:
 		if (!G.Brakes.empty() && !Item.Params.empty())
 		{
+			// The knob slides along the pad under the finger.
 			const CI::FParamDef& Q = Item.Params[0];
-			const double T = FMath::Clamp((W.X - (G.Brakes[0].Min.X + 0.3)) / FMath::Max(0.1, G.Brakes[0].Max.X - G.Brakes[0].Min.X - 0.6), 0.0, 1.0);
-			SetParam(GripGrab, "strength", Q.Min + T * (Q.Max - Q.Min));
+			const double Span = FMath::Max(0.1, G.Brakes[0].Max.X - G.Brakes[0].Min.X - 0.6);
+			SetParam(GripGrab, "strength", Start("strength") + Delta.X / Span * (Q.Max - Q.Min));
 		}
 		break;
 	case ECIGrip::LauncherAim:
@@ -492,13 +558,13 @@ void FCIGame::DragGrip(const FVector2D& Screen2)
 		const FVector2D Pv = ToScreen(G.Pivot.X, G.Pivot.Y);
 		const double PX = (Pv.X - Screen2.X) * G.Facing, PY = Screen2.Y - Pv.Y;
 		const double Len = FMath::Sqrt(PX * PX + PY * PY);
-		const double MaxPull = ScreenH * 0.3;
-		bAimArmed = Len > ScreenH * 0.045;
-		AimPower = FMath::Clamp((Len - ScreenH * 0.045) / (MaxPull - ScreenH * 0.045), 0.0, 1.0);
+		const double MinPull = ScreenH * 0.06, MaxPull = ScreenH * 0.32;
+		bAimArmed = Len > MinPull && FVector2D::Distance(Screen2, GripStartPointer) > ScreenH * 0.02;
+		AimPower = FMath::Clamp((Len - MinPull) / (MaxPull - MinPull), 0.0, 1.0);
 		if (bAimArmed)
 		{
-			const int32 SI = 1;
-			if ((int32)Item.Params.size() > SI)
+			const int32 SI = Def->ParamIndex("speed");
+			if (SI >= 0 && SI < (int32)Item.Params.size())
 			{
 				SetParam(GripGrab, "angle", FMath::RadiansToDegrees(FMath::Atan2(PY, FMath::Max(PX, 1e-3))));
 				SetParam(GripGrab, "speed", Item.Params[SI].Min + AimPower * (Item.Params[SI].Max - Item.Params[SI].Min));
@@ -732,7 +798,7 @@ int32 FCIGame::PlacedPartAt(const FVector2D& Screen2) const
 {
 	const CI::FLevelDef* L = CurrentLevel();
 	if (!L) { return -1; }
-	const double Pad = ScreenH * 0.035;
+	const double Pad = ScreenH * 0.06;   // generous: a fingertip is big
 	for (int32 I = (int32)Setup.Placed.size() - 1; I >= 0; --I)
 	{
 		const int32 Inst = (int32)L->Fixed.size() + I;
