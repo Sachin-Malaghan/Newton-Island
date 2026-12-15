@@ -1,0 +1,22 @@
+// World 2, level 3 - Practise: a push changes direction. The bouncy mushroom pushes the ball up onto the stump.
+{
+  "id": "newton.w2.03", "name": "Mushroom Bounce", "goal": "Bounce the falling ball into the basket on the stump",
+  "concept": "action-and-reaction", "syllabus": [ "CBSE Class 9 · Force and Laws of Motion" ],
+  "why": "The ball pushes down on the trampoline and the trampoline pushes back up: that push sends it flying.",
+  "whyStudent": "Newton's third law: the pad pushes on the ball as hard as the ball pushes on the pad. Tilting the pad tilts that push, turning the bounce by 2θ.",
+  "formula": "turn = 2θ",
+  "example": "A tilt of {bouncer.tilt:0}° turns the bounce {=2*bouncer.tilt:0}° away from straight up.",
+  "stopText": "Not in the basket!", "timeLimit": 8, "par": 1,
+  "view": [ -3, -0.5, 8, 5.6 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 20, 0 ] ], "friction": 0.6, "restitution": 0.3 },
+    { "look": "wall", "points": [ [ 4, 0 ], [ 4, 1.2 ], [ 5.4, 1.2 ], [ 5.4, 0 ] ], "friction": 0.5, "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 4.15, 1.65 ], [ 4.15, 1.2 ] ], "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 5.25, 1.2 ], [ 5.25, 1.65 ] ], "restitution": 0.3 }
+  ],
+  "zones": [ { "id": "basket", "look": "basket", "rect": [ 4.2, 1.2, 5.2, 1.65 ] } ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ 0, 4.6 ] } ],
+  "slots": [ { "id": "a", "pos": [ 0, 0 ], "accepts": [ "bouncer" ], "facing": -1 } ],
+  "tray": [ { "part": "bouncer", "count": 1 } ],
+  "goals": [ { "type": "enter", "body": "ball", "zone": "basket" } ]
+}
