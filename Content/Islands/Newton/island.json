@@ -32,7 +32,7 @@
       "teaches": "Potential and kinetic energy, conservation, work",
       "theme": { "skyTop": "#7fc4ee", "skyBottom": "#e8f4ff", "hillFar": "#bfe0c8", "hillMid": "#93c9a6", "hillNear": "#6fae86",
                  "ground": "#6aa874", "groundDark": "#457a52", "accent": "#3fa9d8", "sun": "#fff4cf" },
-      "levels": [ "levels/w4_01_up_the_hill.json", "levels/w4_02_valley_roll.json" ]
+      "levels": [ "levels/w4_01_up_the_hill.json", "levels/w4_02_valley_roll.json", "levels/w4_03_aqueduct_tower.json" ]
     }
   ]
 }
