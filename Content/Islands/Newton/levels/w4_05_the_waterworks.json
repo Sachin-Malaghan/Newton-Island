@@ -1,0 +1,26 @@
+// World 4, level 5 - Boss machine: a ramp and a trampoline in a chain. Roll, fall, bounce, land.
+{
+  "id": "newton.w4.05", "name": "The Waterworks", "goal": "Roll off the table, bounce on the trampoline, land in the basket",
+  "concept": "energy-chain", "syllabus": [ "CBSE Class 9 · Work and Energy", "CBSE Class 11 · Motion in a Plane" ],
+  "why": "The ramp decides where the ball lands on the trampoline; the tilt decides where it bounces to. Both have to be right.",
+  "whyStudent": "Height becomes speed on the ramp (v = √2gh), the fall adds more speed, the bounce keeps 85% of it and turns its direction by twice the tilt.",
+  "formula": "v = √(2gh),  turn = 2θ",
+  "example": "Ramp h = {ramp.height:2} m sends the ball off the table at {ball.exitSpeed:2} m/s; tilt {bouncer.tilt:0}° turns the bounce {=2*bouncer.tilt:0}°.",
+  "stopText": "Not in the basket!", "timeLimit": 10, "par": 2,
+  "view": [ -3.6, -0.5, 9.0, 5.0 ],
+  "surfaces": [
+    { "look": "ground", "points": [ [ -8, 0 ], [ 20, 0 ] ], "friction": 0.6, "restitution": 0.3 },
+    { "look": "block", "points": [ [ -3.2, 0 ], [ -3.2, 1.5 ], [ 1.5, 1.5 ], [ 1.5, 0 ] ], "friction": 0, "restitution": 0.2 },
+    { "look": "wall", "points": [ [ 6.4, 0 ], [ 6.4, 0.5 ], [ 7.6, 0.5 ], [ 7.6, 0 ] ], "friction": 0.5, "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 6.55, 0.95 ], [ 6.55, 0.5 ] ], "restitution": 0.3 },
+    { "look": "basket", "points": [ [ 7.45, 0.5 ], [ 7.45, 0.95 ] ], "restitution": 0.3 }
+  ],
+  "zones": [ { "id": "basket", "look": "basket", "rect": [ 6.6, 0.5, 7.4, 0.95 ] } ],
+  "bodies": [ { "id": "ball", "kind": "ball", "radius": 0.15, "pos": [ -2.5, 1.65 ], "on": { "part": "ramp", "anchor": "top" } } ],
+  "slots": [
+    { "id": "ramp", "pos": [ -0.5, 1.5 ], "accepts": [ "ramp" ] },
+    { "id": "tramp", "pos": [ 3.0, 0 ], "accepts": [ "bouncer" ], "facing": -1 }
+  ],
+  "tray": [ { "part": "ramp", "count": 1 }, { "part": "bouncer", "count": 1 } ],
+  "goals": [ { "type": "enter", "body": "ball", "zone": "basket" } ]
+}
