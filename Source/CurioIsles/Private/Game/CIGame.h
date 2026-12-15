@@ -178,6 +178,11 @@ public:
 	FBox2D TrayBox = FBox2D(ForceInit);
 	int32 HoverButton = -1;
 
+	// Adventure map (level select): scrolls sideways by drag, with a little glide after letting go.
+	double MapScroll = 0, MapVel = 0, MapMax = 0, MapScrollAtPress = 0, MapLastX = 0;
+	bool bMapDrag = false;
+	bool bMapCenter = true;        // centre on the current machine next time the map is drawn
+
 	TArray<FCIParticle> Particles;
 	FString Toast;
 	double ToastUntil = 0;

@@ -242,60 +242,289 @@ namespace
 		DrawIcon(D, Icon, CX + (Icon == EIcon::Play ? R * 0.06 : 0), CY + Sink, R * 1.0, FLinearColor::White);
 	}
 
-	// Level select, Angry Birds style: a row of big numbered tiles per world, stars under each, locks ahead.
+	// ------------------------------------------------------------ adventure map (level select)
+	// One long island scrolled sideways, like an explorer's map: each world is a region in its own colours,
+	// a trail winds through its machines, and regions not reached yet lie under fog. (CLAUDE.md: Adventure map)
+
+	struct FMapNode
+	{
+		int32 World = 0, Level = 0;
+		double X = 0, Y = 0;      // content coordinates (X before scrolling)
+		bool bOpen = false;
+		int32 Stars = 0;
+	};
+
+	double MapPathY(const FUi& Ui, double X)
+	{
+		return Ui.ST + Ui.U * 60 + Ui.U * 12 * FMath::Sin(X / (Ui.U * 21));
+	}
+
+	double MapHash(double X) { const double S = FMath::Sin(X * 91.7 + 13.1) * 43758.5453; return S - FMath::FloorToDouble(S); }
+
+	// A big landmark that says which world this is at a glance.
+	void DrawLandmark(FCIDraw& D, const std::string& WorldId, double X, double Y, double S, double Time, const CI::FWorldTheme& T)
+	{
+		if (WorldId == "force-forest")
+		{
+			// A giant spotted mushroom.
+			D.RoundRect(X - S * 0.14, Y - S * 0.6, X + S * 0.14, Y, S * 0.08, Col(0xfff1dc));
+			D.Ellipse(X, Y - S * 0.62, S * 0.55, S * 0.34, Col(0xe8504a), 32);
+			D.Rect(X - S * 0.56, Y - S * 0.62, X + S * 0.56, Y - S * 0.5, Col(0xe8504a));
+			for (int K = 0; K < 5; ++K) { D.Circle(X - S * 0.32 + K * S * 0.16, Y - S * (0.7 + 0.1 * (K % 2)), S * 0.06, FLinearColor::White, 12); }
+			return;
+		}
+		if (WorldId == "gravity-cliffs")
+		{
+			// A mesa with a hot-air balloon over it.
+			D.Quad(FVector2D(X - S * 0.6, Y), FVector2D(X + S * 0.6, Y), FVector2D(X + S * 0.42, Y - S * 0.5), FVector2D(X - S * 0.45, Y - S * 0.5), Col(T.Hills[2]));
+			D.Rect(X - S * 0.45, Y - S * 0.52, X + S * 0.42, Y - S * 0.46, Col(T.Hills[0]));
+			const double BY = Y - S * 1.05 + FMath::Sin(Time * 1.1) * S * 0.05;
+			D.Ellipse(X + S * 0.25, BY, S * 0.22, S * 0.26, Col(0xff6f59), 24);
+			D.Ellipse(X + S * 0.25, BY, S * 0.09, S * 0.26, Col(0xffd2c8), 18);
+			D.RoundRect(X + S * 0.19, BY + S * 0.33, X + S * 0.31, BY + S * 0.41, S * 0.02, Col(0x8a5a2b));
+			return;
+		}
+		if (WorldId == "energy-waterworks")
+		{
+			// A turning water wheel beside an aqueduct arch.
+			D.Rect(X - S * 0.75, Y - S * 0.55, X - S * 0.05, Y - S * 0.45, Col(0xc9c2b0));
+			D.Rect(X - S * 0.75, Y - S * 0.45, X - S * 0.65, Y, Col(0xc9c2b0));
+			D.Rect(X - S * 0.15, Y - S * 0.45, X - S * 0.05, Y, Col(0xc9c2b0));
+			D.Rect(X - S * 0.7, Y - S * 0.6, X - S * 0.1, Y - S * 0.55, Col(0x6fd0f2));
+			const double WX = X + S * 0.3, WY = Y - S * 0.35;
+			D.Ring(WX, WY, S * 0.3, S * 0.36, Col(0x8a5a2b), 28);
+			for (int K = 0; K < 8; ++K)
+			{
+				const double A = Time * 0.8 + K * PI / 4;
+				D.Line(WX, WY, WX + FMath::Cos(A) * S * 0.33, WY + FMath::Sin(A) * S * 0.33, S * 0.04, Col(0xa8703f));
+			}
+			D.Circle(WX, WY, S * 0.06, Col(0x5b4a3a), 12);
+			return;
+		}
+		// Motion Meadow: a windmill.
+		D.Quad(FVector2D(X - S * 0.18, Y), FVector2D(X + S * 0.18, Y), FVector2D(X + S * 0.1, Y - S * 0.7), FVector2D(X - S * 0.1, Y - S * 0.7), Col(0xfff6e5));
+		D.Tri(X - S * 0.14, Y - S * 0.7, X + S * 0.14, Y - S * 0.7, X, Y - S * 0.88, Col(0xe8604c));
+		for (int K = 0; K < 4; ++K)
+		{
+			const double A = Time * 0.9 + K * PI * 0.5;
+			D.Line(X, Y - S * 0.72, X + FMath::Cos(A) * S * 0.55, Y - S * 0.72 + FMath::Sin(A) * S * 0.55, S * 0.06, Col(0xfdebc8));
+		}
+		D.Circle(X, Y - S * 0.72, S * 0.05, Col(0x6b4a2e), 12);
+	}
+
+	// Bolt, the player's robot, standing on the current stop as the "you are here" marker.
+	void DrawBolt(FCIDraw& D, double X, double Y, double S, double Time)
+	{
+		const double Bob = FMath::Abs(FMath::Sin(Time * 3.0)) * S * 0.25;
+		const double BY = Y - Bob;
+		D.Ellipse(X, Y + S * 0.95, S * 0.55, S * 0.14, Col(0x1f2440, 0.25f), 20);
+		D.RoundRect(X - S * 0.5, BY - S * 0.2, X + S * 0.5, BY + S * 0.75, S * 0.2, Col(0xdde3f0));
+		D.RoundRect(X - S * 0.38, BY - S * 0.08, X + S * 0.38, BY + S * 0.5, S * 0.14, Col(0x243056));
+		D.Circle(X - S * 0.15, BY + S * 0.2, S * 0.08, Col(0x7ef0ff), 12);
+		D.Circle(X + S * 0.15, BY + S * 0.2, S * 0.08, Col(0x7ef0ff), 12);
+		D.Arc(X, BY + S * 0.28, S * 0.1, S * 0.15, 0.2, PI - 0.2, Col(0x7ef0ff), 10);
+		D.Line(X, BY - S * 0.2, X, BY - S * 0.45, S * 0.06, Col(0x8a93ab));
+		D.Circle(X, BY - S * 0.5, S * 0.1, Col(0xff6b5a), 12);
+	}
+
 	void DrawLevels(FUi& Ui)
 	{
 		FCIDraw& D = Ui.D;
 		FCIGame& G = Ui.G;
-		if (!G.bLoaded) { D.Text(G.LoadError, Ui.W * 0.5, Ui.H * 0.5, Ui.U * 3, FLinearColor::White, 0.5, 0.5, true); return; }
-		DrawTopBar(Ui, ToF(G.Island.Name), FString::Printf(TEXT("%s  ·  with %s"), *ToF(G.Island.Subject), *ToF(G.Island.Mentor)));
+		const double U = Ui.U, Time = G.RealTime;
+		if (!G.bLoaded) { D.Text(G.LoadError, Ui.W * 0.5, Ui.H * 0.5, U * 3, FLinearColor::White, 0.5, 0.5, true); return; }
 
-		const int32 NumWorlds = (int32)G.Island.Worlds.size();
-		const double Top = Ui.ST + Ui.U * 16, Bottom = Ui.H - Ui.SB - Ui.U * 3;
-		const double BandH = FMath::Min(Ui.U * 38, (Bottom - Top) / FMath::Max(1, NumWorlds) - Ui.U * 2);
-		const double X0 = Ui.SL + Ui.U * 4, X1 = Ui.W - Ui.SR - Ui.U * 4;
-		for (int32 Wi = 0; Wi < NumWorlds; ++Wi)
+		// Sea.
+		D.RectV(0, 0, Ui.W, Ui.H, Col(0x7cc8f2), Col(0x2a86b8));
+		D.Glow(Ui.W * 0.85, Ui.H * 0.1, Ui.H * 0.7, Col(0xfff3c4, 0.45f), Col(0xfff3c4, 0.f));
+		for (int I = 0; I < 30; ++I)
+		{
+			const double WX = FMath::Fmod(MapHash(I * 1.7) * Ui.W * 1.3 - G.MapScroll * 0.3, Ui.W * 1.3);
+			const double WY = Ui.ST + U * 18 + MapHash(I * 3.1) * U * 80;
+			const double L = U * (1.5 + 2 * MapHash(I * 5.3));
+			D.Line(WX - L, WY, WX + L, WY, U * 0.35, FLinearColor(1, 1, 1, 0.25f + 0.2f * (float)FMath::Sin(Time * 1.5 + I)));
+		}
+
+		// Lay the stops out along the trail: a gap between worlds for the bridge.
+		const double Step = U * 17, Gap = U * 46, Left = U * 40;
+		TArray<FMapNode> Nodes;
+		TArray<FVector2D> Regions;
+		double X = Left;
+		int32 Current = -1, StarsTotal = 0, StarsMax = 0;
+		for (int32 Wi = 0; Wi < (int32)G.Island.Worlds.size(); ++Wi)
+		{
+			const double X0 = X - U * 30;   // room at the start of each region for its landmark
+			for (int32 Li = 0; Li < (int32)G.Island.Worlds[Wi].Levels.size(); ++Li, X += Step)
+			{
+				FMapNode N;
+				N.World = Wi;
+				N.Level = Li;
+				N.X = X;
+				N.Y = MapPathY(Ui, X);
+				N.bOpen = G.IsUnlocked(Wi, Li);
+				const int32* Best = G.Save ? G.Save->Stars.Find(ToF(G.Island.Worlds[Wi].Levels[Li].Id)) : nullptr;
+				N.Stars = Best ? *Best : 0;
+				StarsTotal += N.Stars;
+				StarsMax += 3;
+				Nodes.Add(N);
+			}
+			Regions.Add(FVector2D(X0, X - Step + U * 14));
+			X += Gap - Step;
+		}
+		// You are at the first open stop not yet solved (or the last open one when everything is solved).
+		for (int32 I = 0; I < Nodes.Num() && Current < 0; ++I) { if (Nodes[I].bOpen && Nodes[I].Stars == 0) { Current = I; } }
+		for (int32 I = Nodes.Num() - 1; I >= 0 && Current < 0; --I) { if (Nodes[I].bOpen) { Current = I; } }
+		const double ComingX0 = X - U * 6, ComingX1 = ComingX0 + U * 46;
+		G.MapMax = ComingX1 + U * 8 - Ui.W;
+		if (G.bMapCenter && Current >= 0)
+		{
+			G.MapScroll = FMath::Clamp(Nodes[Current].X - Ui.W * 0.42, 0.0, FMath::Max(0.0, G.MapMax));
+			G.bMapCenter = false;
+		}
+		const double S = G.MapScroll;
+		const double LandTop = Ui.ST + U * 32, LandBottom = Ui.ST + U * 92;
+
+		// Land: one region per world, in its own colours, with a beach around it.
+		for (int32 Wi = 0; Wi < Regions.Num(); ++Wi)
 		{
 			const CI::FWorldDef& W = G.Island.Worlds[Wi];
-			const double Y0 = Top + Wi * (BandH + Ui.U * 2);
-			const FBox2D B(FVector2D(X0, Y0), FVector2D(X1, Y0 + BandH));
-			Card(Ui, B, Cream, Ui.U * 3);
-			// A strip in the world's own colours down the left edge.
-			D.RoundRectV(B.Min.X, B.Min.Y, B.Min.X + Ui.U * 34, B.Max.Y, Ui.U * 3, Col(W.Theme.SkyTop), Col(W.Theme.SkyBottom));
-			D.RoundRect(B.Min.X, B.Max.Y - BandH * 0.26, B.Min.X + Ui.U * 34, B.Max.Y, Ui.U * 3, Col(W.Theme.Ground));
-			D.Rect(B.Min.X, B.Max.Y - BandH * 0.32, B.Min.X + Ui.U * 34, B.Max.Y - BandH * 0.2, Col(W.Theme.Hills[2]));
-			D.Text(FString::Printf(TEXT("WORLD %d"), W.Number), B.Min.X + Ui.U * 3, B.Min.Y + Ui.U * 4, Ui.U * 2.2, Col(0x10284a, 0.75f), 0, 0.5, true);
-			D.TextWrapped(ToF(W.Name), B.Min.X + Ui.U * 3, B.Min.Y + Ui.U * 6.5, Ui.U * 29, Ui.U * 3.8, 1.15, Col(Ink), 0, true);
-
-			// Every level of the world fits on one row, however wide or narrow the screen.
-			const double Gap = Ui.U * 2.2;
-			const int32 N = FMath::Max(1, (int32)W.Levels.size());
-			const double Avail = B.Max.X - Ui.U * 2 - (B.Min.X + Ui.U * 38);
-			const double Tile = FMath::Min3(BandH - Ui.U * 12, Ui.U * 19, (Avail - Gap * (N - 1)) / N);
-			double TX = B.Min.X + Ui.U * 38;
-			const double TY = B.GetCenter().Y - Tile * 0.5 - Ui.U * 2.5;
-			for (int32 Li = 0; Li < (int32)W.Levels.size(); ++Li, TX += Tile + Gap)
+			const double RX0 = Regions[Wi].X - S, RX1 = Regions[Wi].Y - S;
+			if (RX1 < -U * 20 || RX0 > Ui.W + U * 20) { continue; }
+			D.RoundRect(RX0 - U * 2.5, LandTop - U * 2.5, RX1 + U * 2.5, LandBottom + U * 2.5, U * 15, Col(0xffffff, 0.35f));
+			D.RoundRect(RX0 - U * 1.5, LandTop - U * 1.5, RX1 + U * 1.5, LandBottom + U * 1.5, U * 14, Col(0xf6dca6));
+			D.RoundRectV(RX0, LandTop, RX1, LandBottom, U * 13, Col(W.Theme.Hills[0]), Col(W.Theme.Ground));
+			// Round trees and bushes scattered off the trail.
+			for (int K = 0; K < 14; ++K)
 			{
-				const CI::FLevelDef& L = W.Levels[Li];
-				const bool bOpen = G.IsUnlocked(Wi, Li);
-				const FBox2D TB(FVector2D(TX, TY), FVector2D(TX + Tile, TY + Tile));
-				FCIButton Btn;
-				Btn.Box = TB;
-				Btn.Action = ECIAction::StartLevel;
-				Btn.Param = Wi * 100 + Li;
-				Btn.bEnabled = bOpen;
-				G.Buttons.Add(Btn);
-				const bool bHot = bOpen && Hot(Ui, TB);
-				const double Sink = bHot && Ui.P.bDown ? Ui.U * 0.6 : 0;
-				const FLinearColor Face = bOpen ? Col(W.Theme.Accent) : Col(Muted);
-				D.RoundRect(TB.Min.X, TB.Min.Y + Ui.U * 1.0, TB.Max.X, TB.Max.Y + Ui.U * 1.0, Ui.U * 3.5, CIMix(Face, FLinearColor::Black, 0.25f));
-				D.RoundRectV(TB.Min.X, TB.Min.Y + Sink, TB.Max.X, TB.Max.Y + Sink, Ui.U * 3.5, CIMix(Face, FLinearColor::White, bHot ? 0.3f : 0.18f), Face);
-				if (bOpen) { D.Text(FString::Printf(TEXT("%d"), Li + 1), TB.GetCenter().X, TB.GetCenter().Y + Sink - Ui.U * 0.5, Tile * 0.5, FLinearColor::White, 0.5, 0.5, true); }
-				else { DrawIcon(D, EIcon::Lock, TB.GetCenter().X, TB.GetCenter().Y, Tile * 0.42, FLinearColor(1, 1, 1, 0.85f)); }
-				const int32* Best = G.Save ? G.Save->Stars.Find(ToF(L.Id)) : nullptr;
-				if (bOpen) { Stars(D, TB.GetCenter().X, TB.Max.Y + Ui.U * 4.2, Tile * 0.11, Best ? *Best : 0); }
+				const double TX = RX0 + U * 6 + MapHash(Wi * 31.0 + K) * (RX1 - RX0 - U * 12);
+				const double TY = LandTop + U * 4 + MapHash(Wi * 17.0 + K * 2.3) * (LandBottom - LandTop - U * 10);
+				if (FMath::Abs(TY - MapPathY(Ui, TX + S)) < U * 9) { continue; }
+				const double R = U * (1.6 + 1.4 * MapHash(K * 7.7 + Wi));
+				D.Ellipse(TX, TY + R * 0.9, R * 1.1, R * 0.3, Col(0x1f2440, 0.15f), 16);
+				D.Line(TX, TY + R * 0.9, TX, TY + R * 0.2, R * 0.3, Col(0x8a5a3a));
+				D.Circle(TX, TY, R, CIMix(Col(W.Theme.Hills[2]), Col(0x2f7a45), 0.4f), 18);
+				D.Circle(TX - R * 0.3, TY - R * 0.3, R * 0.45, Col(0xffffff, 0.15f), 12);
+			}
+			DrawLandmark(D, W.Id, RX0 + U * 13, LandTop + U * 24, U * 17, Time, W.Theme);
+			// A wooden sign with the world's name.
+			const FString Name = FString::Printf(TEXT("World %d  ·  %s"), W.Number, *ToF(W.Name));
+			const double Fs = U * 2.7;
+			const FVector2D Sz = D.MeasureText(Name, Fs, true);
+			const double SX = (RX0 + RX1) * 0.5, SY = LandTop - U * 4.5;
+			D.Rect(SX - U * 0.5, SY, SX + U * 0.5, SY + U * 6, Col(0x8a5a2b));
+			D.RoundRect(SX - Sz.X * 0.5 - Fs, SY - Fs * 1.1, SX + Sz.X * 0.5 + Fs, SY + Fs * 1.1, U * 1.2, Col(0xc98a4b));
+			D.RoundRect(SX - Sz.X * 0.5 - Fs * 0.8, SY - Fs * 0.9, SX + Sz.X * 0.5 + Fs * 0.8, SY + Fs * 0.9, U * 1.0, Col(0xe3ab6b));
+			D.Text(Name, SX, SY, Fs, Col(0x3e2a14), 0.5, 0.5, true);
+		}
+
+		// Bridges join the regions so the trail runs on.
+		for (int32 Wi = 0; Wi + 1 < Regions.Num(); ++Wi)
+		{
+			const double BX0 = Regions[Wi].Y - S + U * 1, BX1 = Regions[Wi + 1].X - S - U * 1;
+			for (double BX = BX0; BX < BX1; BX += U * 2.2)
+			{
+				const double BY = MapPathY(Ui, BX + S);
+				D.RoundRect(BX, BY - U * 3, BX + U * 1.7, BY + U * 3, U * 0.4, Col(0xa8703f));
+			}
+			D.Line(BX0, MapPathY(Ui, BX0 + S) - U * 3, BX1, MapPathY(Ui, BX1 + S) - U * 3, U * 0.5, Col(0x6b4a2e));
+			D.Line(BX0, MapPathY(Ui, BX0 + S) + U * 3, BX1, MapPathY(Ui, BX1 + S) + U * 3, U * 0.5, Col(0x6b4a2e));
+		}
+
+		// The trail: bold dashes up to the furthest open stop, faint ones beyond.
+		if (Nodes.Num() > 1)
+		{
+			double Frontier = Nodes[0].X;
+			for (const FMapNode& N : Nodes) { if (N.bOpen) { Frontier = N.X; } }
+			int K = 0;
+			for (double TX = Nodes[0].X; TX < Nodes.Last().X; TX += U * 2.2, ++K)
+			{
+				if (K % 2) { continue; }
+				const double TX1 = FMath::Min(TX + U * 1.4, Nodes.Last().X);
+				const bool bWalked = TX < Frontier;
+				D.RoundLine(TX - S, MapPathY(Ui, TX), TX1 - S, MapPathY(Ui, TX1), U * (bWalked ? 1.1 : 0.7), bWalked ? Col(0xfff4d6) : Col(0xffffff, 0.45f));
 			}
 		}
+
+		// The stops.
+		for (int32 I = 0; I < Nodes.Num(); ++I)
+		{
+			const FMapNode& N = Nodes[I];
+			const double NX = N.X - S, NY = N.Y;
+			if (NX < -U * 10 || NX > Ui.W + U * 10) { continue; }
+			const CI::FWorldDef& W = G.Island.Worlds[N.World];
+			const double R = U * 5;
+			if (N.bOpen)
+			{
+				FCIButton Btn;
+				Btn.Box = FBox2D(FVector2D(NX - R * 1.4, NY - R * 1.4), FVector2D(NX + R * 1.4, NY + R * 1.6));
+				Btn.Action = ECIAction::StartLevel;
+				Btn.Param = N.World * 100 + N.Level;
+				G.Buttons.Add(Btn);
+			}
+			const bool bHot = N.bOpen && Hot(Ui, FBox2D(FVector2D(NX - R * 1.4, NY - R * 1.4), FVector2D(NX + R * 1.4, NY + R * 1.6)));
+			const FLinearColor Face = N.bOpen ? (N.Stars > 0 ? Col(0x34c26b) : Col(W.Theme.Accent)) : Col(0xa9b0c4);
+			if (I == Current) { D.Ring(NX, NY, R * 1.25, R * (1.4 + 0.12 * FMath::Sin(Time * 4.0)), Col(0xffffff, 0.85f), 36); }
+			D.Circle(NX, NY + R * 0.22, R, CIMix(Face, FLinearColor::Black, 0.28f), 32);
+			D.Circle(NX, NY, R * (bHot ? 1.08 : 1.0), Face, 32);
+			D.Ellipse(NX, NY - R * 0.4, R * 0.7, R * 0.38, FLinearColor(1, 1, 1, 0.18f), 20);
+			if (N.bOpen) { D.Text(FString::Printf(TEXT("%d"), N.Level + 1), NX, NY, R * 1.05, FLinearColor::White, 0.5, 0.5, true); }
+			else { DrawIcon(D, EIcon::Lock, NX, NY, R * 0.9, FLinearColor(1, 1, 1, 0.9f)); }
+			if (N.bOpen) { Stars(D, NX, NY + R * 1.75, R * 0.28, N.Stars); }
+		}
+
+		// Fog over the worlds not reached yet: it lifts as soon as their first stop opens.
+		for (int32 Wi = 0; Wi < Regions.Num(); ++Wi)
+		{
+			if (G.IsUnlocked(Wi, 0)) { continue; }
+			const double RX0 = Regions[Wi].X - S - U * 4, RX1 = Regions[Wi].Y - S + U * 4;
+			if (RX1 < 0 || RX0 > Ui.W) { continue; }
+			for (int K = 0; K < 22; ++K)
+			{
+				const double CX = RX0 + (RX1 - RX0) * MapHash(Wi * 5.0 + K * 1.3) + FMath::Sin(Time * 0.3 + K) * U * 2;
+				const double CY = LandTop + (LandBottom - LandTop) * MapHash(Wi * 9.0 + K * 2.1);
+				const double CR = U * (8 + 6 * MapHash(K * 3.3 + Wi));
+				D.Ellipse(CX, CY, CR * 1.5, CR, FLinearColor(0.96f, 0.97f, 1.f, 0.88f), 28);
+			}
+			const FString Msg = FString::Printf(TEXT("Fix every machine in %s to clear the fog"), *ToF(G.Island.Worlds[FMath::Max(0, Wi - 1)].Name));
+			const double MX = FMath::Clamp((RX0 + RX1) * 0.5, U * 40, Ui.W - U * 40);
+			const double HalfW = D.MeasureText(Msg, U * 2.4, true).X * 0.5 + U * 3;
+			D.RoundRect(MX - HalfW, Ui.ST + U * 56, MX + HalfW, Ui.ST + U * 64, U * 4, Col(0x10284a, 0.55f));
+			D.Text(Msg, MX, Ui.ST + U * 60, U * 2.4, FLinearColor::White, 0.5, 0.5, true);
+		}
+
+		// Beyond the last world: misty islands still to come.
+		{
+			const double CX0 = ComingX0 - S, CX1 = ComingX1 - S;
+			if (CX1 > 0 && CX0 < Ui.W)
+			{
+				for (int K = 0; K < 14; ++K)
+				{
+					const double CX = CX0 + (CX1 - CX0) * MapHash(K * 4.1 + 2) + FMath::Sin(Time * 0.25 + K) * U * 2;
+					const double CY = LandTop + (LandBottom - LandTop) * MapHash(K * 6.7 + 1);
+					D.Ellipse(CX, CY, U * 13, U * 8, FLinearColor(0.96f, 0.97f, 1.f, 0.75f), 26);
+				}
+				D.Text(TEXT("More islands"), (CX0 + CX1) * 0.5, Ui.ST + U * 56, U * 3.6, Col(0x10284a, 0.8f), 0.5, 0.5, true);
+				D.Text(TEXT("Chemistry · Biology · Astronomy · Maths"), (CX0 + CX1) * 0.5, Ui.ST + U * 62, U * 2.2, Col(0x10284a, 0.7f), 0.5, 0.5, true);
+			}
+		}
+
+		// You are here.
+		if (Current >= 0)
+		{
+			const FMapNode& N = Nodes[Current];
+			DrawBolt(D, N.X - S, N.Y - U * 13, U * 4.2, Time);
+		}
+
+		// The top bar sits over the map, with a star counter under the mode switch.
+		D.RectV(0, 0, Ui.W, Ui.ST + U * 15, Col(0x0e3b63, 0.55f), Col(0x0e3b63, 0.f));
+		DrawTopBar(Ui, ToF(G.Island.Name), FString::Printf(TEXT("%s  ·  with %s"), *ToF(G.Island.Subject), *ToF(G.Island.Mentor)));
+		const FString Count = FString::Printf(TEXT("%d / %d"), StarsTotal, StarsMax);
+		const double Fs = U * 2.6;
+		const FVector2D Sz = D.MeasureText(Count, Fs, true);
+		const double CX1 = Ui.W - Ui.SR - U * 2.5, CY = Ui.ST + U * 15;
+		D.RoundRect(CX1 - Sz.X - Fs * 3.2, CY - Fs * 1.0, CX1, CY + Fs * 1.0, Fs, Col(0x10284a, 0.55f));
+		StarShape(D, CX1 - Sz.X - Fs * 1.9, CY, Fs * 0.75, Col(0xffc93c));
+		D.Text(Count, CX1 - Fs * 0.6, CY, Fs, FLinearColor::White, 1, 0.5, true);
 	}
 
 	// ------------------------------------------------------------ in-level HUD

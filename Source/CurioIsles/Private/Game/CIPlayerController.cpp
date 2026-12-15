@@ -65,6 +65,16 @@ namespace
 			if (ACIPlayerController* PC = FindController(World)) { PC->Game.bHideUI = Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0; }
 		}));
 
+	FAutoConsoleCommandWithWorldAndArgs CmdUnlockAll(TEXT("ci.UnlockAll"), TEXT("Mark every level solved (1 star) so the whole map is open"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
+		{
+			if (ACIPlayerController* PC = FindController(World); PC && PC->Save)
+			{
+				for (const CI::FWorldDef& W : PC->Game.Island.Worlds) { for (const CI::FLevelDef& L : W.Levels) { PC->Save->Stars.FindOrAdd(UTF8_TO_TCHAR(L.Id.c_str()), 1); } }
+				PC->Game.SaveProgress();
+			}
+		}));
+
 	FAutoConsoleCommandWithWorldAndArgs CmdReset(TEXT("ci.ResetProgress"), TEXT("Forget stars and notebook (keeps settings)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
 		{
@@ -146,6 +156,20 @@ namespace
 			{ TEXT("46_bounce_running"), 1.25f, Run },
 			{ TEXT("47_levels_progress"), 5.0f, [](FCIGame& G, UCISaveGame*) { } },
 			{ TEXT("48_levels"), 1.0f, [](FCIGame& G, UCISaveGame*) { G.GoTo(ECIScreen::Levels); } },
+			// The adventure map part-way through: world 1 partly solved, then all solved (the fog lifts off world 2).
+			{ TEXT("50_map_start"), 1.2f, [](FCIGame& G, UCISaveGame* S) { S->Stars.Reset(); G.GoTo(ECIScreen::Levels); } },
+			{ TEXT("51_map_progress"), 1.2f, [](FCIGame& G, UCISaveGame* S)
+				{
+					S->Stars.Reset();
+					const auto& L = G.Island.Worlds[0].Levels;
+					for (int32 I = 0; I < 6 && I < (int32)L.size(); ++I) { S->Stars.Add(UTF8_TO_TCHAR(L[I].Id.c_str()), 1 + (I * 7) % 3); }
+					G.GoTo(ECIScreen::Levels);
+				} },
+			{ TEXT("52_map_next_world"), 1.2f, [](FCIGame& G, UCISaveGame* S)
+				{
+					for (const auto& Lv : G.Island.Worlds[0].Levels) { S->Stars.Add(UTF8_TO_TCHAR(Lv.Id.c_str()), 3); }
+					G.GoTo(ECIScreen::Levels);
+				} },
 		};
 	}
 }

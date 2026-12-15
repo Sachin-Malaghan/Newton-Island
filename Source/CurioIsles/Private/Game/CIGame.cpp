@@ -75,6 +75,7 @@ bool FCIGame::FindNextLevel(int32& OutWorld, int32& OutLevel) const
 void FCIGame::GoTo(ECIScreen NewScreen)
 {
 	Screen = NewScreen;
+	if (NewScreen == ECIScreen::Levels) { bMapCenter = true; MapVel = 0; }
 	ScreenTime = 0;
 	Drag = FDrag();
 	SliderGrab = -1;
@@ -208,6 +209,12 @@ void FCIGame::Tick(float DeltaSeconds, const FCIPointer& Pointer, const FCIKeys&
 		TickLevel(Dt);
 	}
 	TickParticles(Dt);
+	if (Screen == ECIScreen::Levels && !bMapDrag)
+	{
+		MapScroll += MapVel * Dt;
+		MapVel *= FMath::Exp(-3.5 * Dt);
+	}
+	MapScroll = FMath::Clamp(MapScroll, 0.0, FMath::Max(0.0, MapMax));
 	Shake = FMath::Max(0.0, Shake - Dt * 3.0);
 }
 
@@ -254,6 +261,28 @@ void FCIGame::HandlePointer(const FCIPointer& P)
 		}
 	}
 	bool bEditing = Screen == ECIScreen::Playing && Phase == ECIPhase::Build && CurrentLevel();
+
+	// The map scrolls when dragged anywhere, nodes included; a drag never counts as a tap.
+	if (Screen == ECIScreen::Levels)
+	{
+		if (P.bPressed)
+		{
+			MapScrollAtPress = MapScroll;
+			MapLastX = P.Pos.X;
+			MapVel = 0;
+			bMapDrag = false;
+		}
+		else if (P.bDown)
+		{
+			if (!bMapDrag && FVector2D::Distance(P.Pos, PressPos) > ScreenH * 0.025) { bMapDrag = true; }
+			if (bMapDrag)
+			{
+				MapScroll = MapScrollAtPress - (P.Pos.X - PressPos.X);
+				MapVel = FMath::Lerp(MapVel, -(P.Pos.X - MapLastX) * 60.0, 0.5);
+			}
+			MapLastX = P.Pos.X;
+		}
+	}
 
 	if (P.bPressed)
 	{
@@ -342,7 +371,7 @@ void FCIGame::HandlePointer(const FCIPointer& P)
 
 	if (P.bReleased)
 	{
-		if (PressButton >= 0 && PressButton == HoverButton && PressButton < Buttons.Num()) { Activate(Buttons[PressButton]); }
+		if (PressButton >= 0 && PressButton == HoverButton && PressButton < Buttons.Num() && !bMapDrag && FVector2D::Distance(P.Pos, PressPos) < ScreenH * 0.05) { Activate(Buttons[PressButton]); }
 		else if (bEditing)
 		{
 			if (GripGrab >= 0)
@@ -377,6 +406,7 @@ void FCIGame::HandlePointer(const FCIPointer& P)
 			}
 		}
 		SliderGrab = -1;
+		bMapDrag = false;
 		GripGrab = -1;
 		Drag = FDrag();
 		PressButton = -1;
@@ -932,9 +962,14 @@ void FCIGame::TickParticles(double Dt)
 
 bool FCIGame::IsUnlocked(int32 World, int32 Level) const
 {
-	// The first machine of every world is open; each solve opens the next one.
-	if (Level <= 0 || !Save) { return true; }
+	// The map grows as you go: each solve opens the next machine, and the last machine of a world opens
+	// the first of the next world.
+	if (!Save || (World == 0 && Level == 0)) { return true; }
 	if (World < 0 || World >= (int32)Island.Worlds.size() || Level >= (int32)Island.Worlds[World].Levels.size()) { return false; }
-	const int32* Stars2 = Save->Stars.Find(UTF8_TO_TCHAR(Island.Worlds[World].Levels[Level - 1].Id.c_str()));
+	const CI::FLevelDef* Prev = nullptr;
+	if (Level > 0) { Prev = &Island.Worlds[World].Levels[Level - 1]; }
+	else if (!Island.Worlds[World - 1].Levels.empty()) { Prev = &Island.Worlds[World - 1].Levels.back(); }
+	if (!Prev) { return true; }
+	const int32* Stars2 = Save->Stars.Find(UTF8_TO_TCHAR(Prev->Id.c_str()));
 	return Stars2 && *Stars2 > 0;
 }
