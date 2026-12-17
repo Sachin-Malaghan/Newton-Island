@@ -1,5 +1,6 @@
 // CURIO ISLES: input, lifecycle, console commands and the capture script. (CLAUDE.md: Game flow / Input)
 #include "Game/CIPlayerController.h"
+#include "Render/CISprites.h"
 
 #include "Core/CISolver.h"
 #include "Engine/GameViewportClient.h"
@@ -156,6 +157,19 @@ namespace
 			{ TEXT("46_bounce_running"), 1.25f, Run },
 			{ TEXT("47_levels_progress"), 5.0f, [](FCIGame& G, UCISaveGame*) { } },
 			{ TEXT("48_levels"), 1.0f, [](FCIGame& G, UCISaveGame*) { G.GoTo(ECIScreen::Levels); } },
+			// 2.5D art review: the screaming orange in flight, a level at rest, and a miss.
+			{ TEXT("60_art_first_roll"), 1.4f, Level(0, 0, false, 1) },
+			{ TEXT("61_art_scream_flight"), 0.62f, [](FCIGame& G, UCISaveGame* S)
+				{
+					int32 W = 0;
+					for (int32 Wi = 0; Wi < (int32)G.Island.Worlds.size(); ++Wi) { if (G.Island.Worlds[Wi].Id == "gravity-cliffs") { W = Wi; } }
+					S->bStudentMode = false;
+					G.StartLevel(W, 2);   // Canyon Shot
+					CI::FSetup Setup;
+					if (SolvedSetup(G, Setup)) { G.ApplySetup(Setup, -1); }
+					G.Act(ECIAction::Run);
+				} },
+			{ TEXT("62_art_canyon_rest"), 1.4f, [](FCIGame& G, UCISaveGame*) { G.Act(ECIAction::Retry); } },
 			// The adventure map part-way through: world 1 partly solved, then all solved (the fog lifts off world 2).
 			{ TEXT("50_map_start"), 1.2f, [](FCIGame& G, UCISaveGame* S) { S->Stars.Reset(); G.GoTo(ECIScreen::Levels); } },
 			{ TEXT("51_map_progress"), 1.2f, [](FCIGame& G, UCISaveGame* S)
@@ -189,6 +203,7 @@ void ACIPlayerController::BeginPlay()
 
 	Save = Cast<UCISaveGame>(UGameplayStatics::LoadGameFromSlot(UCISaveGame::SlotName, 0));
 	if (!Save) { Save = Cast<UCISaveGame>(UGameplayStatics::CreateSaveGameObject(UCISaveGame::StaticClass())); }
+	FCISprites::Get().Load();
 	Game.Init(Save);
 
 	// Nothing in the 3D world is drawn; the HUD paints everything.

@@ -1,6 +1,9 @@
 // CURIO ISLES: batched 2D triangle drawing and text on a UCanvas. (CLAUDE.md: Rendering)
 #include "Render/CIDraw.h"
 
+#include "Engine/Texture2D.h"
+#include "Render/CISprites.h"
+
 #include "CanvasItem.h"
 #include "Engine/Font.h"
 #include "Fonts/FontMeasure.h"
@@ -389,4 +392,21 @@ double FCIDraw::TextWrapped(const FString& S, double X, double Y, double MaxWidt
 	const double Step = Px * LineGap;
 	for (int I = 0; I < Lines.Num(); ++I) { Text(Lines[I], X, Y + I * Step, Px, Color, AlignX, 0, bBold); }
 	return Lines.Num() * Step;
+}
+
+void FCIDraw::Sprite(const FCISprite* S, double X, double Y, double ScaleX, double ScaleY, double Angle, const FLinearColor& Tint)
+{
+	if (!S || !S->Texture || !Canvas || !Canvas->Canvas) { return; }
+	Flush();   // keep painter's order with the triangle batches
+	// Natural size: pixels / ppm metres, times the world scale (the screen scale converts metres to pixels).
+	const double PxW = S->W / S->Ppm * ScaleX * Scale, PxH = S->H / S->Ppm * ScaleY * Scale;
+	const double AnchorX = S->Ax / S->W, AnchorY = S->Ay / S->H;   // fractions from the top-left
+	const FVector2D Origin = ToScreen(X, Y);
+	// The y-up world flips the angle on screen.
+	const double ScreenAngle = bFlipY ? -Angle : Angle;
+	FCanvasTileItem Tile(FVector2D(Origin.X - AnchorX * PxW, Origin.Y - AnchorY * PxH), S->Texture->GetResource(), FVector2D(PxW, PxH), Tint);
+	Tile.BlendMode = SE_BLEND_Translucent;
+	Tile.Rotation = FRotator(0, FMath::RadiansToDegrees(ScreenAngle), 0);
+	Tile.PivotPoint = FVector2D(AnchorX, AnchorY);
+	Canvas->DrawItem(Tile);
 }

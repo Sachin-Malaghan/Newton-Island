@@ -18,7 +18,8 @@ public class CurioIsles : ModuleRules
 			"SlateCore",
 			"Slate",
 			"RenderCore",
-			"ApplicationCore"
+			"ApplicationCore",
+			"ImageWrapper"
 		});
 
 		// Private/Core is engine-agnostic C++ (also built by Tools/SimHarness).

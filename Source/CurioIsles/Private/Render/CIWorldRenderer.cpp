@@ -5,6 +5,7 @@
 #include "Core/CIParts.h"
 #include "Game/CIGame.h"
 #include "Render/CIDraw.h"
+#include "Render/CISprites.h"
 
 namespace
 {
@@ -181,13 +182,27 @@ namespace
 			Poly.Add(FVector2D(Pts.front().X, S.Bottom));
 			const FLinearColor Deep = bTrack ? Col(0xb58657) : (bIce ? Col(0x7fb8d6) : (bMud ? Col(0x5e4430) : Col(S.T.GroundDark)));
 			const FLinearColor Top = bTrack ? Col(0xd6a86f) : (bIce ? Col(0xcdeefa) : (bMud ? Col(0x7a5a3c) : Col(S.T.Ground)));
-			D.Polygon(Poly, Deep);
+			const FLinearColor Soil = (bTrack || bIce || bMud) ? Deep : CIMix(Deep, Col(0x7a4b2a), 0.55f);
+			D.Polygon(Poly, Soil);
+			if (!bTrack)
+			{
+				// The top of the ground seen from above at an angle: a lighter strip that recedes behind the play line.
+				for (size_t I = 0; I + 1 < Pts.size(); ++I)
+				{
+					const FVec2 A = Pts[I], B = Pts[I + 1];
+					FVec2 N = (B - A).Normalized().Perp();
+					if (N.Y < 0) { N = -N; }
+					const double Depth = 0.3;
+					const FLinearColor Near = Lighten(Top, 0.2f), Far = CIMix(Top, Col(S.T.SkyBottom), 0.45f);
+					D.QuadColors(V(A), V(B), V(B + N * Depth), V(A + N * Depth), Near, Near, Far, Far);
+				}
+			}
 			// A band of the lighter colour along the surface, then a bright lip.
 			for (size_t I = 0; I + 1 < Pts.size(); ++I)
 			{
 				const FVec2 A = Pts[I], B = Pts[I + 1];
 				const FVec2 N = (B - A).Normalized().Perp();
-				const double Band = 0.45;
+				const double Band = bTrack ? 0.45 : 0.3;
 				D.Quad(V(A), V(B), V(B - N * Band), V(A - N * Band), Top);
 				D.Circle(B.X, B.Y, 0.001, Top, 3);
 			}
@@ -280,6 +295,20 @@ namespace
 			for (const FVec2& P : Pts) { Poly.Add(V(P)); }
 			double MinY = 1e9, MaxY = -1e9, MinX = 1e9, MaxX = -1e9;
 			for (const FVec2& P : Pts) { MinY = FMath::Min(MinY, P.Y); MaxY = FMath::Max(MaxY, P.Y); MinX = FMath::Min(MinX, P.X); MaxX = FMath::Max(MaxX, P.X); }
+			if (const FCISprite* Slab = FCISprites::Get().Find(TEXT("slab")))
+			{
+				const FCISprite* Post = FCISprites::Get().Find(TEXT("post"));
+				const FCISprite* Plank = FCISprites::Get().Find(TEXT("plank"));
+				const double TopH = 0.3, Cx = (MinX + MaxX) * 0.5;
+				D.Ellipse(Cx, MinY + 0.02, (MaxX - MinX) * 0.56, 0.17, Col(0x1f2440, 0.22f), 28);
+				if (Post)
+				{
+					for (double Lx : { MinX + 0.3, MaxX - 0.3 }) { D.Sprite(Post, Lx, MinY, 1.3, (MaxY - TopH + 0.02 - MinY) * FCISprites::Get().YComp, 0); }
+				}
+				if (Plank) { D.Sprite(Plank, Cx, MinY + 0.35, (MaxX - MinX - 0.9) / 3.0, 0.8, 0); }
+				D.Sprite(Slab, Cx, MaxY - TopH * 0.5, (MaxX - MinX) / 4.0 + 0.02, 1.0, 0);
+				return;
+			}
 			// A sturdy wooden workbench: legs, apron, thick top.
 			const FLinearColor Wood = Col(0xd9a066), WoodDark = Col(0xa8703f), WoodLight = Col(0xefc48c);
 			D.Rect(MinX + 0.15, MinY, MinX + 0.4, MaxY - 0.2, WoodDark);
@@ -350,6 +379,32 @@ namespace
 			if (G.Chains.empty() || G.Chains[0].Points.size() < 3) { return; }
 			const FVec2 Lip = G.Chains[0].Points[0], Top = G.Chains[0].Points[1], Foot = G.Chains[0].Points[2];
 			if (bSelected) { D.Glow((Top.X + Foot.X) * 0.5, (Top.Y + Foot.Y) * 0.5, 2.0, Col(0xffe066, 0.55f * Alpha), Col(0xffe066, 0.f)); }
+			if (const FCISprite* Plank = FCISprites::Get().Find(TEXT("plank")))
+			{
+				const FLinearColor Tn = Tinted(FLinearColor::White, Tint, TintAmount, Alpha);
+				const FCISprite* Post = FCISprites::Get().Find(TEXT("post"));
+				const FVec2 Dir = (Foot - Top).Normalized();
+				FVec2 Nrm = Dir.Perp();
+				if (Nrm.Y < 0) { Nrm = -Nrm; }
+				const double HalfT = 0.08;
+				D.Ellipse((Lip.X + Foot.X) * 0.5, Foot.Y + 0.02, FMath::Abs(Foot.X - Lip.X) * 0.6, 0.13, Col(0x1f2440, 0.2f), 28);
+				if (Post)
+				{
+					for (int I = 0; I <= 3; ++I)
+					{
+						const FVec2 Pp = I == 0 ? Lip + FVec2(0.06 * G.Facing, 0) : Top + (Foot - Top) * ((I - 0.5) / 3.0);
+						const double H = (Pp.Y - 2 * HalfT) - Foot.Y;
+						if (H > 0.12) { D.Sprite(Post, Pp.X, Foot.Y, 1.0, H * FCISprites::Get().YComp, 0, Tn); }
+					}
+				}
+				const FVec2 Mid = (Top + Foot) * 0.5 - Nrm * HalfT;
+				D.Sprite(Plank, Mid.X, Mid.Y, (Foot - Top).Length() / 3.0 + 0.015, 1.0, FMath::Atan2(Dir.Y, Dir.X), Tn);
+				const FVec2 LipMid = (Lip + Top) * 0.5 - FVec2(0, HalfT);
+				D.Sprite(Plank, LipMid.X, LipMid.Y, (Top - Lip).Length() / 3.0 + 0.015, 1.0, 0, Tn);
+				D.Line(Lip.X + 0.05, Top.Y, Lip.X + 0.05, Top.Y + 0.55, 0.03, C(0x5b4a3a));
+				D.Tri(Lip.X + 0.05, Top.Y + 0.55, Lip.X + 0.05 + 0.3 * G.Facing, Top.Y + 0.47, Lip.X + 0.05, Top.Y + 0.39, C(0xff6b5a));
+				break;
+			}
 			TArray<FVector2D> Side = { V(Lip), V(Top), V(Foot), FVector2D(Lip.X, Foot.Y) };
 			D.Polygon(Side, C(0xf0c98f));
 			// Cross bracing and posts.
@@ -442,9 +497,20 @@ namespace
 		}
 	}
 
-	void DrawBall(FScene& S, const FVector2D& P, double R, double Roll)
+	void DrawBall(FScene& S, const FVector2D& P, double R, double Roll, int Face = 0)
 	{
 		FCIDraw& D = S.D;
+		if (const FCISprite* Body = FCISprites::Get().Find(TEXT("fruit_body")))
+		{
+			const double Sc = R * 1.45;   // modelled with radius 1 m; drawn a little bigger than the physics circle
+			const bool bScream = Face == 1, bOuch = Face == 2;
+			const double Pulse = bScream ? 1.0 + 0.05 * FMath::Sin(S.Time * 38.0) : 1.0;
+			D.Ellipse(P.X, P.Y - R * 1.2, R * 1.25, R * 0.3, Col(0x1f2440, 0.2f), 20);
+			D.Sprite(Body, P.X, P.Y, Sc, Sc, Roll);
+			const FCISprite* FaceSpr = FCISprites::Get().Find(bScream ? TEXT("fruit_scream") : (bOuch ? TEXT("fruit_ouch") : TEXT("fruit_idle")));
+			D.Sprite(FaceSpr, P.X + (bScream ? 0.012 * FMath::Sin(S.Time * 55.0) : 0.0), P.Y, Sc * Pulse, Sc * Pulse, bScream ? 0.05 * FMath::Sin(S.Time * 30.0) : 0.0);
+			return;
+		}
 		D.Circle(P.X, P.Y, R, Col(0xd8413c), 28);
 		D.Circle(P.X, P.Y, R * 0.86, Col(0xff5d57), 28);
 		const FVector2D Dir(FMath::Cos(Roll), FMath::Sin(Roll));
@@ -527,6 +593,13 @@ namespace
 		FCIDraw& D = S.D;
 		const double X0 = Z.Min.X - 0.08, X1 = Z.Max.X + 0.08, Y0 = Z.Min.Y, Y1 = Z.Max.Y + 0.02;
 		if (Glow > 0) { D.Glow((X0 + X1) * 0.5, Y1, 1.6, Col(0xffe066, (float)(0.6 * Glow)), Col(0xffe066, 0.f)); }
+		if (const FCISprite* Bk = FCISprites::Get().Find(TEXT("basket")))
+		{
+			const double Wn = Bk->W / Bk->Ppm, Hn = Bk->H / Bk->Ppm;
+			D.Ellipse((X0 + X1) * 0.5, Y0 + 0.01, (X1 - X0) * 0.68, 0.11, Col(0x1f2440, 0.24f), 24);
+			D.Sprite(Bk, (X0 + X1) * 0.5, Y0, (X1 - X0 + 0.1) / Wn, (Y1 - Y0 + 0.1) / Hn, 0);
+			return;
+		}
 		TArray<FVector2D> Body = { FVector2D(X0, Y1), FVector2D(X1, Y1), FVector2D(X1 - 0.08, Y0), FVector2D(X0 + 0.08, Y0) };
 		D.Polygon(Body, Col(0xc98646));
 		for (double Y = Y0 + 0.06; Y < Y1 - 0.02; Y += 0.09)
@@ -648,6 +721,12 @@ namespace
 
 	void DrawTree(FCIDraw& D, double X, double Y, double S, const FLinearColor& Leaf, double Sway)
 	{
+		if (const FCISprite* T = FCISprites::Get().Find(TEXT("tree")))
+		{
+			const double Sc = (S * 1.9) / (T->H / T->Ppm);   // screen space: scale = pixels per modelled metre
+			D.Sprite(T, X + Sway, Y + S * 0.05, Sc, Sc, 0, FLinearColor(0.9f, 0.96f, 1.0f, Leaf.A));
+			return;
+		}
 		D.Quad(FVector2D(X - S * 0.07, Y), FVector2D(X + S * 0.07, Y), FVector2D(X + S * 0.04 + Sway, Y - S * 0.6), FVector2D(X - S * 0.04 + Sway, Y - S * 0.6), Col(0x8a5a3a, Leaf.A));
 		D.Circle(X + Sway, Y - S * 0.85, S * 0.38, Darken(Leaf, 0.12f), 20);
 		D.Circle(X - S * 0.22 + Sway, Y - S * 0.68, S * 0.28, Leaf, 18);
@@ -842,18 +921,69 @@ namespace
 		D.Glow(W * 0.82, H * 0.2, H * 1.1, Col(T.Sun, 0.16f), Col(T.Sun, 0.f), 40);
 	}
 
+	// Height of the first walkable ground at x (for planting foreground props); false if there is none.
+	bool GroundYAt(const CI::FLevelDef& L, double X, double& OutY)
+	{
+		for (const CI::FSurfaceDef& Sf : L.Surfaces)
+		{
+			if (Sf.Look != "ground") { continue; }
+			for (size_t I = 0; I + 1 < Sf.Points.size(); ++I)
+			{
+				const FVec2 A = Sf.Points[I], B = Sf.Points[I + 1];
+				if (X < FMath::Min(A.X, B.X) || X > FMath::Max(A.X, B.X) || FMath::Abs(B.X - A.X) < 0.2) { continue; }
+				if (FMath::Abs(B.Y - A.Y) > 0.15 * FMath::Abs(B.X - A.X)) { continue; }   // slopes and cliff walls: no props
+				OutY = FMath::Lerp(A.Y, B.Y, (X - A.X) / (B.X - A.X));
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Props in front of the play plane (out of focus, a bit darker, shifting the other way): the depth cue.
+	void DrawForeground(FScene& S, double Par)
+	{
+		FCIDraw& D = S.D;
+		const FCISprite* Grass = FCISprites::Get().Find(TEXT("grass_fg"));
+		if (!Grass) { return; }
+		const FCISprite* Flower = FCISprites::Get().Find(TEXT("flower"));
+		const FCISprite* Rock = FCISprites::Get().Find(TEXT("rock"));
+		D.SetTransform(S.G.CamScale, S.G.CamOffX - Par * 1.5, S.G.CamOffY, true);
+		for (double X = S.L.ViewMin.X - 1.0; X < S.L.ViewMax.X + 1.0; X += 2.7)
+		{
+			const double Hx = Hash(X * 3.7 + 0.5);
+			const double Px = X + Hx * 1.2;
+			double Gy;
+			if (!GroundYAt(S.L, Px, Gy)) { continue; }
+			bool bWet = false;
+			for (const CI::FZoneDef& Z : S.L.Zones) { if ((Z.Look == "pond" || Z.Look == "river") && Px > Z.Min.X - 0.3 && Px < Z.Max.X + 0.3) { bWet = true; } }
+			if (bWet) { continue; }
+			const FLinearColor Dim(0.78f, 0.88f, 0.78f, 1.f);
+			const double Y = Gy - 0.2 - 0.12 * Hash(X * 1.9);
+			if (Hx > 0.8 && Rock) { D.Sprite(Rock, Px, Y, 0.4, 0.4, 0, Dim); }
+			else if (Hx > 0.5 && Flower) { D.Sprite(Flower, Px, Y, 0.55, 0.55 * FCISprites::Get().YComp, 0, Dim); D.Sprite(Grass, Px + 0.15, Y - 0.03, 0.55, 0.55, 0, Dim); }
+			else { D.Sprite(Grass, Px, Y, 0.6 + 0.2 * Hx, 0.6 + 0.2 * Hx, 0, Dim); }
+		}
+		D.SetTransform(S.G.CamScale, S.G.CamOffX, S.G.CamOffY, true);
+	}
+
 	void DrawLevel(FCIDraw& D, FCIGame& G)
 	{
 		const CI::FLevelDef& L = *G.CurrentLevel();
 		const CI::FWorldTheme& T = ThemeOf(G);
 		const double Horizon = G.ToScreen(0, L.ViewMin.Y + (L.ViewMax.Y - L.ViewMin.Y) * 0.45).Y;
+		// A slow sway: the layers shift by different amounts (far = little, near = more), so the scene reads as depth.
+		const double Par = FMath::Sin(G.RealTime * 0.42) * D.ScreenH * 0.016;
+		D.ScreenShiftX = Par * 0.25;
 		DrawSky(D, T, G.RealTime, Horizon);
 		DrawSunRays(D, T, G.RealTime);
+		D.ScreenShiftX = Par * 0.6;
 		// Mesas and balloons sit behind the dunes; the meadow's windmill and trees stand on its hills.
 		const bool bFarScenery = G.CurrentWorld() && G.CurrentWorld()->Id == "gravity-cliffs";
 		if (bFarScenery) { DrawScenery(D, G, T, Horizon - D.ScreenH * 0.02); }
 		DrawHills(D, T, Horizon + D.ScreenH * 0.06, D.ScreenH * 0.22);
+		D.ScreenShiftX = Par * 1.0;
 		if (!bFarScenery) { DrawScenery(D, G, T, Horizon + D.ScreenH * 0.02); }
+		D.ScreenShiftX = 0;
 
 		const double ShakeX = FMath::Sin(G.RealTime * 61.0) * G.Shake * 8.0;
 		const double ShakeY = FMath::Cos(G.RealTime * 47.0) * G.Shake * 6.0;
@@ -980,10 +1110,42 @@ namespace
 					D.Circle(P.X + 0.25 * FMath::Sin(K * 2.1 + G.PhaseTime * 3), P.Y + 0.2 + Age * 0.8, 0.03 + 0.03 * Age, FLinearColor(1, 1, 1, 0.7f * (float)(1 - Age)), 10);
 				}
 			}
-			const double Roll = -(P.X - B.StartP.X) / B.R;
+			// The hero is drawn bigger than its physics circle, and never smaller than ~4.5% of the screen height
+			// (so it is readable on wide levels and small phones too).
+			const double K = FMath::Max(2.1, 0.045 * D.ScreenH / (G.CamScale * B.R));
+			const double Roll = -(P.X - B.StartP.X) / (B.R * K);
 			if (L.Bodies[I].Kind == CI::EBodyKind::Cart) { DrawCart(S, P, B.R, Roll); }
-			else { DrawBall(S, P, B.R, Roll); }
+			else
+			{
+				// Calm at rest, screaming in the air, "ouch" after a miss.
+				int Face = 0;
+				const bool bAir = G.Phase == ECIPhase::Running && B.Contact < 0 && !B.bResting && B.V.Length() > 1.2;
+				if (bAir) { Face = 1; }
+				if (G.Phase == ECIPhase::Result && !G.bSuccess) { Face = 2; }
+				// The picture is bigger than the physics circle: lift it along the contact normal so it rests ON the surface.
+				FVector2D PV = P;
+				if (B.Contact >= 0 && !G.bSinking) { PV += FVector2D(B.N.X, B.N.Y) * (B.R * (K - 1.0)); }
+				DrawBall(S, PV, B.R * K / 1.45, Roll, Face);
+				if (bAir)
+				{
+					// "AAAAAH!" in a comic burst above the flying fruit (screen space, wobbling).
+					const FVector2D Sp = G.ToScreen(P.X, P.Y + B.R * K * 2.1);
+					const double Fs = FMath::Clamp(D.ScreenH * 0.034, 16.0, 40.0), Wob = FMath::Sin(S.Time * 26.0) * 0.03;
+					D.SetScreenSpace();
+					const FString Txt = TEXT("AAAAAH!");
+					const FVector2D Sz = D.MeasureText(Txt, Fs, true);
+					const double Bx = Sp.X + Sz.X * 0.5 * Wob, By = Sp.Y;
+					D.RoundRect(Bx - Sz.X * 0.5 - Fs * 0.7, By - Fs * 0.85, Bx + Sz.X * 0.5 + Fs * 0.7, By + Fs * 0.85, Fs * 0.8, FLinearColor(0, 0, 0, 0.15f));
+					D.RoundRect(Bx - Sz.X * 0.5 - Fs * 0.6, By - Fs * 0.95, Bx + Sz.X * 0.5 + Fs * 0.6, By + Fs * 0.75, Fs * 0.8, Col(0xffffff));
+					D.Tri(Bx - Fs * 0.3, By + Fs * 0.7, Bx + Fs * 0.3, By + Fs * 0.7, Bx - Fs * 0.1 + Wob * Fs * 4, By + Fs * 1.45, Col(0xffffff));
+					D.Text(Txt, Bx, By - Fs * 0.1, Fs, Col(0xe8423e), 0.5, 0.5, true);
+					D.SetTransform(G.CamScale, G.CamOffX, G.CamOffY, true);
+				}
+			}
 		}
+
+		// Foreground props sit in front of the play plane (and swing the opposite way to the background).
+		DrawForeground(S, Par);
 
 		// Water in front of the bodies, so whatever falls in is really in it.
 		for (const CI::FZoneDef& Z : L.Zones) { if (Z.Look == "pond" || Z.Look == "river") { DrawWater(S, Z); } }

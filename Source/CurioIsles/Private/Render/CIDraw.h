@@ -7,6 +7,7 @@
 #include "Engine/Canvas.h"
 
 class UFont;
+struct FCISprite;
 
 class FCIDraw
 {
@@ -18,7 +19,7 @@ public:
 	//   screen = Offset + (X, FlipY ? -Y : Y) * Scale
 	// The world uses metres with y up (FlipY); the UI uses pixels (SetScreenSpace).
 	void SetTransform(double InScale, double InOffsetX, double InOffsetY, bool bInFlipY);
-	void SetScreenSpace() { SetTransform(1, 0, 0, false); }
+	void SetScreenSpace() { SetTransform(1, ScreenShiftX, 0, false); }
 	FVector2D ToScreen(double X, double Y) const { return FVector2D(OffsetX + X * Scale, OffsetY + (bFlipY ? -Y : Y) * Scale); }
 	double GetScale() const { return Scale; }
 
@@ -51,6 +52,11 @@ public:
 	void Polygon(const TArray<FVector2D>& Points, const FLinearColor& Color);
 	void Polyline(const TArray<FVector2D>& Points, double Width, const FLinearColor& Color, bool bClosed = false);
 
+	// A Blender-rendered sprite placed in the current transform: its origin lands on (X, Y), it is scaled by
+	// ScaleX/ScaleY relative to its natural size (1 = as modelled, in metres), rotated by Angle radians (counter-
+	// clockwise in a y-up world) about its origin.
+	void Sprite(const FCISprite* SpriteArt, double X, double Y, double ScaleX, double ScaleY, double Angle = 0, const FLinearColor& Tint = FLinearColor::White);
+
 	// Text in screen pixels. Align 0 = left/top, 0.5 = centre, 1 = right/bottom. Returns the drawn size.
 	FVector2D Text(const FString& S, double X, double Y, double Px, const FLinearColor& Color, double AlignX = 0, double AlignY = 0.5, bool bBold = false);
 	FVector2D MeasureText(const FString& S, double Px, bool bBold = false) const;
@@ -61,6 +67,7 @@ public:
 	UCanvas* Canvas;
 	UFont* Font;
 	double ScreenW = 0, ScreenH = 0;
+	double ScreenShiftX = 0;   // parallax: screen-space layers are drawn this many pixels sideways
 
 private:
 	void Push(const FVector2D& A, const FVector2D& B, const FVector2D& C, const FLinearColor& CA, const FLinearColor& CB, const FLinearColor& CC);

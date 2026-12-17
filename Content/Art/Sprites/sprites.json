@@ -1,0 +1,110 @@
+{
+ "fruit_body": {
+  "file": "fruit_body.png",
+  "w": 526,
+  "h": 526,
+  "ppm": 260,
+  "ax": 263.0,
+  "ay": 263.0
+ },
+ "fruit_idle": {
+  "file": "fruit_idle.png",
+  "w": 360,
+  "h": 517,
+  "ppm": 260,
+  "ax": 180.0,
+  "ay": 330.63
+ },
+ "fruit_scream": {
+  "file": "fruit_scream.png",
+  "w": 500,
+  "h": 606,
+  "ppm": 260,
+  "ax": 250.0,
+  "ay": 330.64
+ },
+ "fruit_ouch": {
+  "file": "fruit_ouch.png",
+  "w": 406,
+  "h": 524,
+  "ppm": 260,
+  "ax": 177.43,
+  "ay": 329.91
+ },
+ "grass_fg": {
+  "file": "grass_fg.png",
+  "w": 294,
+  "h": 171,
+  "ppm": 220,
+  "ax": 139.07,
+  "ay": 158.19
+ },
+ "flower": {
+  "file": "flower.png",
+  "w": 124,
+  "h": 205,
+  "ppm": 220,
+  "ax": 62.0,
+  "ay": 200.35
+ },
+ "rock": {
+  "file": "rock.png",
+  "w": 206,
+  "h": 120,
+  "ppm": 200,
+  "ax": 103.0,
+  "ay": 104.5
+ },
+ "plank": {
+  "file": "plank.png",
+  "w": 606,
+  "h": 72,
+  "ppm": 200,
+  "ax": 303.0,
+  "ay": 36.0
+ },
+ "post": {
+  "file": "post.png",
+  "w": 46,
+  "h": 210,
+  "ppm": 200,
+  "ax": 23.0,
+  "ay": 197.72
+ },
+ "slab": {
+  "file": "slab.png",
+  "w": 726,
+  "h": 104,
+  "ppm": 180,
+  "ax": 363.0,
+  "ay": 52.0
+ },
+ "basket": {
+  "file": "basket.png",
+  "w": 322,
+  "h": 246,
+  "ppm": 260,
+  "ax": 161.0,
+  "ay": 203.85
+ },
+ "tree": {
+  "file": "tree.png",
+  "w": 424,
+  "h": 465,
+  "ppm": 200,
+  "ax": 207.0,
+  "ay": 449.76
+ },
+ "bush": {
+  "file": "bush.png",
+  "w": 304,
+  "h": 172,
+  "ppm": 220,
+  "ax": 147.6,
+  "ay": 151.27
+ },
+ "_meta": {
+  "ycomp": 1.0785,
+  "tilt_deg": 22.0
+ }
+}
