@@ -777,7 +777,7 @@ void FCIGame::UpdateCamera()
 	const CI::FLevelDef* L = CurrentLevel();
 	if (!L) { return; }
 	const double X0 = Safe.X, X1 = ScreenW - Safe.Z;
-	const double Y0 = FMath::Max(TopBarH, Safe.Y), Y1 = ScreenH - FMath::Max(TrayH, Safe.W);
+	const double Y0 = FMath::Max(TopBarH, Safe.Y), Y1 = ScreenH - FMath::Max(TrayH, Safe.W) - ScreenH * 0.09;   // room below for the soil
 	WorldBox = FBox2D(FVector2D(X0, Y0), FVector2D(X1, FMath::Max(Y0 + 10, Y1)));
 	const double VW = L->ViewMax.X - L->ViewMin.X, VH = L->ViewMax.Y - L->ViewMin.Y;
 	const FVector2D Size = WorldBox.GetSize();

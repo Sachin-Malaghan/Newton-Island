@@ -196,6 +196,62 @@ def on_body(x, z, lift=0.0):
     return -math.sqrt(max(0.0, 1.0 - x * x - z * z)) - lift
 
 
+PINS = {}   # a builder may add named model-space points here; they are reported in pixels in sprites.json
+
+
+def cyl(loc, r, depth, mat, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, location=loc, vertices=40)
+    o = bpy.context.active_object
+    o.rotation_euler = rot
+    return finish(o, mat, 0.012)
+
+
+CLOUDW = material('cloudw', '#ffffff', rough=1.0)
+setin(CLOUDW.node_tree.nodes['Principled BSDF'], 'Emission Color', (1, 1, 1, 1))
+setin(CLOUDW.node_tree.nodes['Principled BSDF'], 'Emission Strength', 0.22)
+RUBBER = material('rubber', '#c93a2e', rough=0.45, coat=0.5)
+
+
+def cloud(seed, n):
+    import random
+    r = random.Random(seed)
+    for i in range(n):
+        x = (i - (n - 1) / 2) * 0.95
+        h = 0.55 + 0.5 * math.sin(math.pi * (i + 0.5) / n)
+        sphere((x, r.uniform(-0.15, 0.15), 0.35 * h), 0.55 * h + 0.25, CLOUDW)
+    sphere((0, 0.1, 0.45), 0.7, CLOUDW)
+
+
+def cloud1():
+    cloud(1, 5)
+
+
+def cloud2():
+    cloud(2, 7)
+
+
+def cloud3():
+    cloud(3, 4)
+
+
+def slingshot():
+    # A chunky wooden Y: tapered trunk, two prongs, red rubber wraps on the tips.
+    cone((0, 0, 0.42), 0.17, 0.12, 0.84, WOOD_POST, bevel=0.0)
+    for sx in (-1, 1):
+        ang = math.atan2(0.32, 0.6)
+        cyl((sx * 0.16, 0, 1.18), 0.085, 0.68, WOOD_POST, rot=(0, sx * ang, 0))
+        sphere((sx * 0.32, 0, 1.52), 0.1, WOOD_POST)
+        torus((sx * 0.3, 0, 1.46), 0.1, 0.032, RUBBER, rot=(math.radians(90), 0, 0))
+    PINS['tipL'] = (-0.32, 0, 1.52)
+    PINS['tipR'] = (0.32, 0, 1.52)
+    PINS['rest'] = (0, 0, 1.5)
+
+
+def rock2():
+    sphere((0, 0, 0.2), 0.42, GREY, scale=(1.0, 0.8, 0.5))
+    sphere((0.4, 0.05, 0.12), 0.26, GREY, scale=(1.0, 0.8, 0.55))
+
+
 # ------------------------------------------------------------------ assets: name -> (pixels per metre, builder)
 def fruit_body():
     sphere((0, 0, 0), 1.0, ORANGE)
@@ -338,6 +394,11 @@ ASSETS = {
     'grass_fg': (220, grass_fg, None),
     'flower': (220, flower, None),
     'rock': (200, rock, None),
+    'rock2': (200, rock2, None),
+    'cloud1': (150, cloud1, None),
+    'cloud2': (150, cloud2, None),
+    'cloud3': (150, cloud3, None),
+    'slingshot': (240, slingshot, None),
     'plank': (200, plank, None),
     'post': (200, post, None),
     'slab': (180, slab, None),
@@ -461,6 +522,12 @@ def render_asset(name, ppm, builder, hide):
     bpy.data.images.remove(img)
     bpy.data.images.remove(outimg)
     info = {'file': name + '.png', 'w': cw, 'h': ch, 'ppm': ppm, 'ax': round(float(ox - x0), 2), 'ay': round(float(ch - (oy - y0)), 2)}
+    if PINS:
+        info['pins'] = {}
+        for k, v in PINS.items():
+            q = world_to_camera_view(sc, cam, Vector(v))
+            info['pins'][k] = [round(float(q.x * n - x0), 2), round(float(ch - (q.y * n - y0)), 2)]
+        PINS.clear()
     for o in objs:
         bpy.data.objects.remove(o, do_unlink=True)
     return info, crop

@@ -32,12 +32,17 @@ namespace
 	{
 		const double W = D.ScreenW, H = D.ScreenH;
 		D.SetScreenSpace();
-		D.RectV(0, 0, W, Horizon, Col(T.SkyTop), Col(T.SkyBottom));
-		D.Rect(0, Horizon - 1, W, H, Col(T.SkyBottom));
-		// Sun with a wide soft halo.
-		D.Glow(W * 0.82, H * 0.2, H * 0.55, Col(T.Sun, 0.55f), Col(T.Sun, 0.f));
-		D.Circle(W * 0.82, H * 0.2, H * 0.055, Col(T.Sun), 40);
-		// Clouds drift slowly; each is a few overlapping ellipses.
+		// Deep colour overhead, bright in the middle, a warm glow at the horizon (three stops, like a painted sky).
+		const FLinearColor Warm = CIMix(Col(T.SkyBottom), Col(0xfff2b0), 0.55f);
+		D.RectV(0, 0, W, Horizon * 0.62, Col(T.SkyTop), Col(T.SkyBottom));
+		D.RectV(0, Horizon * 0.62 - 1, W, Horizon + 2, Col(T.SkyBottom), Warm);
+		D.Rect(0, Horizon, W, H, Warm);
+		// A big warm sun with a strong halo.
+		D.Glow(W * 0.82, H * 0.2, H * 0.75, Col(0xfff2a8, 0.75f), Col(0xfff2a8, 0.f));
+		D.Circle(W * 0.82, H * 0.2, H * 0.075, Col(0xffe45c), 48);
+		D.Circle(W * 0.82, H * 0.2, H * 0.058, Col(0xfffbd0), 48);
+		// Fluffy 3D clouds drift across (Blender sprites); vector fallback if the art is missing.
+		const FCISprite* Clouds[3] = { FCISprites::Get().Find(TEXT("cloud1")), FCISprites::Get().Find(TEXT("cloud2")), FCISprites::Get().Find(TEXT("cloud3")) };
 		for (int I = 0; I < 6; ++I)
 		{
 			const double Speed = H * (0.004 + 0.003 * Hash(I + 3.0));
@@ -45,12 +50,41 @@ namespace
 			double X = FMath::Fmod(Hash(I + 0.5) * Span + Time * Speed, Span) - W * 0.25;
 			const double Y = H * (0.08 + 0.26 * Hash(I + 9.0));
 			const double S = H * (0.035 + 0.03 * Hash(I + 17.0));
-			const FLinearColor C = FLinearColor(1, 1, 1, 0.75f);
+			if (const FCISprite* Cl = Clouds[I % 3])
+			{
+				const double Sc = (S * 7.5) / (Cl->W / Cl->Ppm);
+				D.Sprite(Cl, X, Y + S * 1.2, Sc, Sc, 0, FLinearColor(1, 1, 1, 0.97f));
+				continue;
+			}
+			const FLinearColor C = FLinearColor(1, 1, 1, 0.85f);
 			D.Ellipse(X, Y, S * 2.2, S * 0.8, C, 24);
 			D.Ellipse(X - S * 0.9, Y + S * 0.15, S * 1.2, S * 0.7, C, 20);
 			D.Ellipse(X + S * 0.3, Y - S * 0.45, S * 1.2, S * 0.85, C, 20);
 			D.Ellipse(X + S * 1.3, Y + S * 0.1, S, S * 0.6, C, 20);
 		}
+	}
+
+	// The Blender-rendered 3D backdrop: far mountains, rolling hills with trees, near hills. Each layer is drawn
+	// wider than the screen and shifts by its own amount (the parallax). False when the art is missing.
+	bool DrawBackdrop(FCIDraw& D, double Horizon, double Par)
+	{
+		const FCISprite* Far = FCISprites::Get().Find(TEXT("bg_far"));
+		const FCISprite* Mid = FCISprites::Get().Find(TEXT("bg_mid"));
+		const FCISprite* Near = FCISprites::Get().Find(TEXT("bg_near"));
+		if (!Far || !Mid) { return false; }
+		D.SetScreenSpace();
+		auto Layer = [&](const FCISprite* Sp, double Shift, double Widen, double YOff)
+		{
+			if (!Sp) { return; }
+			const double Sc = (D.ScreenW * Widen) / (Sp->W / Sp->Ppm);
+			D.ScreenShiftX = Shift;
+			D.Sprite(Sp, D.ScreenW * 0.5, Horizon + YOff, Sc, Sc, 0);
+			D.ScreenShiftX = 0;
+		};
+		Layer(Far, Par * 0.35, 1.18, D.ScreenH * 0.015);
+		Layer(Mid, Par * 0.7, 1.22, D.ScreenH * 0.01);
+		Layer(Near, Par * 1.1, 1.3, D.ScreenH * 0.02);
+		return true;
 	}
 
 	// Three layers of rolling hills with haze toward the horizon.
@@ -75,7 +109,7 @@ namespace
 			P.Add(FVector2D(0, H));
 			D.Polygon(P, Col(T.Hills[K]));
 			// Atmospheric haze fades far layers into the sky.
-			const float Haze = 0.45f - K * 0.15f;
+			const float Haze = 0.12f - K * 0.03f;
 			D.RectV(0, Y0 - A * 0.2, W, Base + Amp * 0.4, Col(T.SkyBottom, 0.f), Col(T.SkyBottom, Haze));
 		}
 	}
@@ -167,6 +201,73 @@ namespace
 		double Bottom;   // world y below the view
 	};
 
+	// Thick cartoon ground: layered soil with rocks, a chunky grass lip with a scalloped underside and a bright top
+	// edge, a strip of the ground top receding behind the play line, and tufts and flowers on top.
+	void DrawChunkyGround(FScene& S, const CI::FSurfaceDef& Surf)
+	{
+		FCIDraw& D = S.D;
+		const auto& Pts = Surf.Points;
+		const FLinearColor Grass = Col(S.T.Ground);
+		const FLinearColor GrassLight = Lighten(Grass, 0.4f), GrassDark = Darken(Grass, 0.35f);
+		const FLinearColor SoilTop = CIMix(Col(S.T.GroundDark), Col(0xc47a30), 0.7f);
+		const FLinearColor SoilDeep = Darken(SoilTop, 0.55f);
+		const double Cap = 0.38;
+		const FCISprite* Rock = FCISprites::Get().Find(TEXT("rock"));
+		const FCISprite* Rock2 = FCISprites::Get().Find(TEXT("rock2"));
+		for (size_t I = 0; I + 1 < Pts.size(); ++I)
+		{
+			const FVec2 A = Pts[I], B = Pts[I + 1];
+			const FVec2 Dir = (B - A).Normalized();
+			const FVec2 N = Dir.Perp();
+			const double Len = (B - A).Length();
+			// Soil down to the bottom of the view, darker with depth.
+			D.QuadColors(V(A), V(B), FVector2D(B.X, S.Bottom), FVector2D(A.X, S.Bottom), SoilTop, SoilTop, SoilDeep, SoilDeep);
+			// Wavy darker layers of soil.
+			for (int Layer = 1; Layer <= 3; ++Layer)
+			{
+				const double Off = Cap + 0.45 * Layer + 0.1 * Hash(A.X + Layer);
+				D.Line(A.X, A.Y - Off, B.X, B.Y - Off, 0.07, CIAlpha(SoilDeep, 0.4f));
+			}
+			// Pebbles and rocks buried in the soil.
+			for (double T = 0.4; T < Len; T += 0.85)
+			{
+				const double H1 = Hash(A.X * 5.3 + T * 3.1), H2 = Hash(A.X * 2.1 + T * 7.7);
+				const FVec2 P = A + Dir * T;
+				const double Depth = Cap + 0.35 + H1 * 1.6;
+				const FLinearColor RockTint = CIMix(FLinearColor::White, SoilTop, 0.55f);
+				if (H2 > 0.45 && Rock) { D.Sprite(Rock, P.X, P.Y - Depth, 0.28 + 0.2 * H1, 0.28 + 0.2 * H1, 0.3 * (H2 - 0.5), RockTint); }
+				else if (Rock2) { D.Sprite(Rock2, P.X, P.Y - Depth, 0.22 + 0.14 * H1, 0.22 + 0.14 * H1, 0, RockTint); }
+				else { D.Circle(P.X, P.Y - Depth, 0.07 + 0.06 * H1, Lighten(SoilTop, 0.25f), 10); }
+			}
+			// Dark underlay and scalloped lower edge of the grass lip.
+			D.Quad(V(A - N * (Cap - 0.02)), V(B - N * (Cap - 0.02)), V(B - N * (Cap + 0.07)), V(A - N * (Cap + 0.07)), GrassDark);
+			for (double T = 0.05; T < Len; T += 0.24)
+			{
+				const FVec2 P = A + Dir * T - N * (Cap + 0.0 + 0.04 * Hash(A.X + T * 9.0));
+				D.Circle(P.X, P.Y, 0.13, GrassDark, 14);
+				D.Circle(P.X, P.Y + 0.02, 0.115, Grass, 14);
+			}
+			// The lip itself: bright at the top, full green below.
+			D.QuadColors(V(A), V(B), V(B - N * Cap), V(A - N * Cap), GrassLight, GrassLight, Grass, Grass);
+			// The top of the ground seen from above at an angle: it recedes behind the play line.
+			D.QuadColors(V(A), V(B), V(B + N * 0.26), V(A + N * 0.26), Lighten(Grass, 0.2f), Lighten(Grass, 0.2f), Grass, Grass);
+			D.RoundLine(A.X, A.Y, B.X, B.Y, 0.08, Lighten(Grass, 0.32f));
+			// Tufts and flowers on top of the flat stretches.
+			if (N.Y < 0.75) { continue; }
+			for (double T = 0.12; T < Len; T += 0.26)
+			{
+				const double H = Hash(A.X * 3.1 + T * 7.7);
+				if (H < 0.3) { continue; }
+				const FVec2 C = A + Dir * T + N * 0.1;
+				const double Tall = 0.1 + 0.16 * H;
+				const FLinearColor Blade = H > 0.7 ? GrassLight : Lighten(Grass, 0.15f);
+				D.Tri(C.X - 0.05, C.Y, C.X + 0.02, C.Y, C.X - 0.03 + 0.04 * FMath::Sin(S.Time * 1.6 + C.X), C.Y + Tall, Blade);
+				D.Tri(C.X, C.Y, C.X + 0.07, C.Y, C.X + 0.05 + 0.03 * FMath::Sin(S.Time * 1.4 + C.X * 1.3), C.Y + Tall * 0.85, Blade);
+				if (H > 0.9) { D.Circle(C.X + 0.02, C.Y + Tall + 0.03, 0.045, Col(S.T.Accent), 10); D.Circle(C.X + 0.02, C.Y + Tall + 0.03, 0.02, Col(0xffffff), 8); }
+			}
+		}
+	}
+
 	void DrawSurface(FScene& S, const CI::FSurfaceDef& Surf)
 	{
 		FCIDraw& D = S.D;
@@ -174,6 +275,7 @@ namespace
 		if (Surf.Look == "basket") { return; }   // drawn with its zone
 		const bool bTrack = Surf.Look == "track";
 		const bool bIce = Surf.Look == "ice", bMud = Surf.Look == "mud";
+		if (Surf.Look == "ground") { DrawChunkyGround(S, Surf); return; }
 		if (Surf.Look == "ground" || bTrack || bIce || bMud)
 		{
 			TArray<FVector2D> Poly;
@@ -368,6 +470,33 @@ namespace
 		return R;
 	}
 
+	// Slingshot geometry from the Blender sprite's pins: the sprite is scaled so its "rest" pin sits on the launcher's pivot.
+	bool SlingTips(const CI::FPartGeometry& Geo, FVector2D& OutL, FVector2D& OutR, double& OutScale)
+	{
+		const FCISprite* Sl = FCISprites::Get().Find(TEXT("slingshot"));
+		if (!Sl) { return false; }
+		const FVector2D* Rest = Sl->Pins.Find(TEXT("rest"));
+		const FVector2D* PL = Sl->Pins.Find(TEXT("tipL"));
+		const FVector2D* PR = Sl->Pins.Find(TEXT("tipR"));
+		if (!Rest || !PL || !PR) { return false; }
+		OutScale = FMath::Max(0.3, (Geo.Pivot.Y - Geo.Base.Y) / ((Sl->Ay - Rest->Y) / Sl->Ppm));
+		auto Pin = [&](const FVector2D& Q) { return FVector2D(Geo.Base.X + (Q.X - Sl->Ax) / Sl->Ppm * OutScale, Geo.Base.Y + (Sl->Ay - Q.Y) / Sl->Ppm * OutScale); };
+		OutL = Pin(*PL);
+		OutR = Pin(*PR);
+		return true;
+	}
+
+	// A thick rubber band from a fork tip to the pouch, with a light edge so it reads as 3D.
+	void DrawBand(FCIDraw& D, const FVector2D& Tip, const FVector2D& PouchC, bool bFront, double Inset)
+	{
+		// The band ends on the rim of the fruit (towards the fork), so it never covers the face.
+		FVector2D Dv = Tip - PouchC;
+		const double Len = Dv.Size();
+		const FVector2D Pouch = Len > 1e-6 ? PouchC + Dv * (FMath::Min(Inset, Len * 0.8) / Len) : PouchC;
+		D.TaperLine(Tip.X, Tip.Y, Pouch.X, Pouch.Y, 0.12, 0.075, bFront ? Col(0x6e2a1c) : Col(0x4a1c14));
+		D.TaperLine(Tip.X, Tip.Y + 0.02, Pouch.X, Pouch.Y + 0.02, 0.04, 0.025, bFront ? Col(0xc2593f) : Col(0x7a3a2a));
+	}
+
 	void DrawPart(FScene& S, const CI::FPartDef& Part, const CI::FPartGeometry& G, const TArray<double>& Values, bool bSelected, const FLinearColor& Tint, float TintAmount, float Alpha)
 	{
 		FCIDraw& D = S.D;
@@ -429,6 +558,15 @@ namespace
 		case CI::EPartBehavior::Launcher:
 		{
 			const FVec2 Pv = G.Pivot;
+			if (const FCISprite* Sl = FCISprites::Get().Find(TEXT("slingshot")))
+			{
+				FVector2D TL, TR;
+				double Sc = 1.0;
+				SlingTips(G, TL, TR, Sc);
+				D.Ellipse(G.Base.X, G.Base.Y + 0.02, 0.6 * Sc, 0.14, Col(0x1f2440, 0.26f), 26);
+				D.Sprite(Sl, G.Base.X, G.Base.Y, Sc, Sc, 0, Tinted(FLinearColor::White, Tint, TintAmount, Alpha));
+				break;
+			}
 			if (bSelected) { D.Glow(Pv.X, Pv.Y + 0.1, 1.6, Col(0xffe066, 0.55f * Alpha), Col(0xffe066, 0.f)); }
 			const FVec2 Dir(FMath::Cos(G.Angle), FMath::Sin(G.Angle));
 			const FVec2 Back = Pv - Dir * 0.28, Front = Pv + Dir * 0.78;
@@ -714,7 +852,7 @@ namespace
 			const double Len = H * 1.6;
 			const FVector2D P0 = Sun + FVector2D(FMath::Cos(A - Wd), FMath::Sin(A - Wd)) * Len;
 			const FVector2D P1 = Sun + FVector2D(FMath::Cos(A + Wd), FMath::Sin(A + Wd)) * Len;
-			const float Al = 0.10f + 0.05f * (float)FMath::Sin(Time * 0.5 + I * 1.3);
+			const float Al = 0.20f + 0.08f * (float)FMath::Sin(Time * 0.5 + I * 1.3);
 			D.TriColors(Sun, P0, P1, Col(T.Sun, Al), Col(T.Sun, 0.f), Col(T.Sun, 0.f));
 		}
 	}
@@ -895,10 +1033,13 @@ namespace
 				const FVec2 N = Dir.Perp();
 				const FVec2 Mouth = Geo.Pivot + Dir * 0.55;
 				const FLinearColor Band = G.bAimArmed ? CIMix(Col(0xffe066), Col(0xff5d57), (float)G.AimPower) : FLinearColor(1, 1, 1, 0.5f);
-				D.TaperLine(Mouth.X + N.X * 0.14, Mouth.Y + N.Y * 0.14, F.X, F.Y, 0.09, 0.04, Band);
-				D.TaperLine(Mouth.X - N.X * 0.14, Mouth.Y - N.Y * 0.14, F.X, F.Y, 0.09, 0.04, Band);
-				D.Circle(F.X, F.Y, R * 0.9, FLinearColor(1, 1, 1, 0.9f), 20);
-				D.Circle(F.X, F.Y, R * 0.55, Band, 16);
+					if (!FCISprites::Get().Find(TEXT("slingshot")))
+					{
+					D.TaperLine(Mouth.X + N.X * 0.14, Mouth.Y + N.Y * 0.14, F.X, F.Y, 0.09, 0.04, Band);
+					D.TaperLine(Mouth.X - N.X * 0.14, Mouth.Y - N.Y * 0.14, F.X, F.Y, 0.09, 0.04, Band);
+					D.Circle(F.X, F.Y, R * 0.9, FLinearColor(1, 1, 1, 0.9f), 20);
+					D.Circle(F.X, F.Y, R * 0.55, Band, 16);
+					}
 				// Power pips along the barrel direction.
 				for (int K = 0; K < 8; ++K)
 				{
@@ -914,7 +1055,7 @@ namespace
 	void DrawVignette(FCIDraw& D, const CI::FWorldTheme& T)
 	{
 		const double W = D.ScreenW, H = D.ScreenH;
-		const FLinearColor Dark(0.06f, 0.05f, 0.16f, 0.18f), Clear(0.06f, 0.05f, 0.16f, 0.f);
+		const FLinearColor Dark(0.10f, 0.08f, 0.30f, 0.10f), Clear(0.06f, 0.05f, 0.16f, 0.f);
 		D.QuadColors(FVector2D(0, 0), FVector2D(W * 0.28, 0), FVector2D(W * 0.28, H), FVector2D(0, H), Dark, Clear, Clear, Dark);
 		D.QuadColors(FVector2D(W * 0.72, 0), FVector2D(W, 0), FVector2D(W, H), FVector2D(W * 0.72, H), Clear, Dark, Dark, Clear);
 		D.RectV(0, 0, W, H * 0.2, CIAlpha(Dark, 0.6f), Clear);
@@ -976,13 +1117,19 @@ namespace
 		D.ScreenShiftX = Par * 0.25;
 		DrawSky(D, T, G.RealTime, Horizon);
 		DrawSunRays(D, T, G.RealTime);
+		double Gy = L.ViewMin.Y;
+		GroundYAt(L, (L.ViewMin.X + L.ViewMax.X) * 0.5, Gy);
+		const bool bBackdrop = DrawBackdrop(D, G.ToScreen(0, Gy).Y, Par);
 		D.ScreenShiftX = Par * 0.6;
 		// Mesas and balloons sit behind the dunes; the meadow's windmill and trees stand on its hills.
 		const bool bFarScenery = G.CurrentWorld() && G.CurrentWorld()->Id == "gravity-cliffs";
-		if (bFarScenery) { DrawScenery(D, G, T, Horizon - D.ScreenH * 0.02); }
-		DrawHills(D, T, Horizon + D.ScreenH * 0.06, D.ScreenH * 0.22);
+		if (!bBackdrop)
+		{
+			if (bFarScenery) { DrawScenery(D, G, T, Horizon - D.ScreenH * 0.02); }
+			DrawHills(D, T, Horizon + D.ScreenH * 0.06, D.ScreenH * 0.22);
+		}
 		D.ScreenShiftX = Par * 1.0;
-		if (!bFarScenery) { DrawScenery(D, G, T, Horizon + D.ScreenH * 0.02); }
+		if (!bBackdrop && !bFarScenery) { DrawScenery(D, G, T, Horizon + D.ScreenH * 0.02); }
 		D.ScreenShiftX = 0;
 
 		const double ShakeX = FMath::Sin(G.RealTime * 61.0) * G.Shake * 8.0;
@@ -1093,6 +1240,37 @@ namespace
 			D.Ellipse(Foot.X, Foot.Y, B.R * 1.5, B.R * 0.3, Col(0x1f2440, 0.22f), 20, FMath::Atan2(-B.N.X, B.N.Y));
 		}
 
+		// Slingshot: where the bands attach, and (while aiming) where the fruit sits in the pouch.
+		bool bBands = false, bPull = false;
+		FVector2D TipL, TipR, Pouch, PullP;
+		{
+			double SlSc = 1.0;
+			for (const CI::FPartInstance& Inst : G.Sim.Parts)
+			{
+				if (Inst.Part->Behavior != CI::EPartBehavior::Launcher || !SlingTips(Inst.Geo, TipL, TipR, SlSc)) { continue; }
+				bBands = true;
+				Pouch = FVector2D(Inst.Geo.Pivot.X, Inst.Geo.Pivot.Y);
+				if (G.GripGrab >= 0 && G.GripKind == ECIGrip::LauncherAim && G.bAimArmed && G.Phase == ECIPhase::Build)
+				{
+					const FVec2 Wp = G.ToWorld(G.GripPointer);
+					FVector2D Dv(Wp.X - Pouch.X, Wp.Y - Pouch.Y);
+					const double MaxLen = (0.32 * D.ScreenH) / G.CamScale;
+					if (Dv.Size() > MaxLen) { Dv *= MaxLen / Dv.Size(); }
+					PullP = Pouch + Dv;
+					bPull = true;
+					Pouch = PullP;
+				}
+				break;
+			}
+		}
+		double BallVisR = 0.3;
+		if (!G.Sim.Bodies.empty()) { const CI::FBody& B0 = G.Sim.Bodies[0]; BallVisR = B0.R * FMath::Max(2.1, 0.045 * D.ScreenH / (G.CamScale * B0.R)); }
+		if (bBands)
+		{
+			DrawBand(D, TipR, Pouch, false, BallVisR * 0.7);
+			if (G.Phase == ECIPhase::Build) { D.RoundRect(Pouch.X - BallVisR * 0.8, Pouch.Y - BallVisR * 0.7, Pouch.X + BallVisR * 0.8, Pouch.Y + BallVisR * 0.7, BallVisR * 0.5, Col(0x7a4a2a)); }
+		}
+
 		// Bodies (interpolated between physics steps).
 		for (int32 I = 0; I < (int32)G.Sim.Bodies.size(); ++I)
 		{
@@ -1125,6 +1303,7 @@ namespace
 				// The picture is bigger than the physics circle: lift it along the contact normal so it rests ON the surface.
 				FVector2D PV = P;
 				if (B.Contact >= 0 && !G.bSinking) { PV += FVector2D(B.N.X, B.N.Y) * (B.R * (K - 1.0)); }
+				if (bPull && I == 0) { PV = PullP; Face = 1; }   // pulled back in the pouch: it already knows what is coming
 				DrawBall(S, PV, B.R * K / 1.45, Roll, Face);
 				if (bAir)
 				{
@@ -1146,6 +1325,11 @@ namespace
 
 		// Foreground props sit in front of the play plane (and swing the opposite way to the background).
 		DrawForeground(S, Par);
+
+		if (bBands)
+		{
+			DrawBand(D, TipL, Pouch, true, BallVisR * 0.7);
+		}
 
 		// Water in front of the bodies, so whatever falls in is really in it.
 		for (const CI::FZoneDef& Z : L.Zones) { if (Z.Look == "pond" || Z.Look == "river") { DrawWater(S, Z); } }
@@ -1198,7 +1382,7 @@ namespace
 		// The broken machine waits under a grey veil; solving it washes colour back out from the goal.
 		D.SetScreenSpace();
 		DrawVignette(D, T);
-		const FLinearColor Veil = Col(0x7d7a99, 0.12f);
+		const FLinearColor Veil = FLinearColor(0, 0, 0, 0.0f);   // no grey veil: the world is always full colour
 		if (AliveT < 0) { D.Rect(0, 0, D.ScreenW, D.ScreenH, Veil); }
 		else
 		{

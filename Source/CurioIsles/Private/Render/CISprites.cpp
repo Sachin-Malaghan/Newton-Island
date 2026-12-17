@@ -23,21 +23,23 @@ void FCISprites::Load()
 	if (bLoaded) { return; }
 	bLoaded = true;
 	const FString Dir = FPaths::ProjectContentDir() / TEXT("Art/Sprites");
-	TArray<uint8> Bytes;
-	if (!FFileHelper::LoadFileToArray(Bytes, *(Dir / TEXT("sprites.json")), FILEREAD_Silent))
+	IImageWrapperModule& Wrapper = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
+	for (const TCHAR* ListName : { TEXT("sprites.json"), TEXT("backdrops.json") })
 	{
-		UE_LOG(LogCurioSprites, Warning, TEXT("No sprites in %s: drawing with the vector fallback"), *Dir);
-		return;
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *(Dir / ListName), FILEREAD_Silent))
+	{
+		UE_LOG(LogCurioSprites, Warning, TEXT("No %s in %s: drawing with the vector fallback"), ListName, *Dir);
+		continue;
 	}
 	CI::FJson Json;
 	std::string Err;
 	if (!CI::FJson::Parse(std::string((const char*)Bytes.GetData(), (size_t)Bytes.Num()), Json, Err))
 	{
-		UE_LOG(LogCurioSprites, Error, TEXT("sprites.json: %hs"), Err.c_str());
-		return;
+		UE_LOG(LogCurioSprites, Error, TEXT("%s: %hs"), ListName, Err.c_str());
+		continue;
 	}
-	IImageWrapperModule& Wrapper = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
-	YComp = Json["_meta"].Num("ycomp", 1.0);
+	if (Json.Has("_meta")) { YComp = Json["_meta"].Num("ycomp", 1.0); }
 	for (const auto& KV : Json.Object)
 	{
 		if (KV.first == "_meta") { continue; }
@@ -65,7 +67,9 @@ void FCISprites::Load()
 		S.Ppm = J.Num("ppm", 100);
 		S.Ax = J.Num("ax");
 		S.Ay = J.Num("ay");
+		for (const auto& Pin : J["pins"].Object) { if (Pin.second.Array.size() >= 2) { S.Pins.Add(UTF8_TO_TCHAR(Pin.first.c_str()), FVector2D(Pin.second.Array[0].Number, Pin.second.Array[1].Number)); } }
 		Sprites.Add(UTF8_TO_TCHAR(KV.first.c_str()), S);
+	}
 	}
 	UE_LOG(LogCurioSprites, Display, TEXT("Loaded %d sprites"), Sprites.Num());
 }

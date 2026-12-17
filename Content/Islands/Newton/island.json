@@ -9,29 +9,29 @@
     {
       "id": "motion-meadow", "number": 1, "name": "Motion Meadow",
       "teaches": "Distance, speed, velocity, acceleration",
-      "theme": { "skyTop": "#7ec8f0", "skyBottom": "#fff1c9", "hillFar": "#cfe8a9", "hillMid": "#a6d98a", "hillNear": "#7cc473",
-                 "ground": "#5fae5a", "groundDark": "#3e8a4a", "accent": "#ffb347", "sun": "#fff3c4" },
+      "theme": { "skyTop": "#1c7df0", "skyBottom": "#8fdcff", "hillFar": "#5fd08a", "hillMid": "#3fc055", "hillNear": "#2faa45",
+                 "ground": "#4fd03a", "groundDark": "#8a4f26", "accent": "#ffb21e", "sun": "#fff2a8" },
       "levels": [ "levels/w1_01_first_roll.json", "levels/w1_02_too_far.json", "levels/w1_03_ditch_jump.json", "levels/w1_04_easy_stop.json", "levels/w1_05_brake.json", "levels/w1_06_express_cart.json", "levels/w1_07_long_jump.json", "levels/w1_08_downhill_cart.json", "levels/w1_09_sandy_stop.json", "levels/w1_10_ramp_and_brake.json" ]
     },
     {
       "id": "force-forest", "number": 2, "name": "Force Forest",
       "teaches": "Friction, push and pull, Newton's laws",
-      "theme": { "skyTop": "#8fcfd9", "skyBottom": "#eaf5d0", "hillFar": "#a9d18e", "hillMid": "#7fb86a", "hillNear": "#5a9a55",
-                 "ground": "#4f8f4a", "groundDark": "#2f6338", "accent": "#e8704a", "sun": "#fff6d6" },
+      "theme": { "skyTop": "#1a95e0", "skyBottom": "#a6efe0", "hillFar": "#3fcf8a", "hillMid": "#25b86a", "hillNear": "#1a9a58",
+                 "ground": "#35c85a", "groundDark": "#7a4524", "accent": "#ff5a3a", "sun": "#fff6c0" },
       "levels": [ "levels/w2_01_icy_path.json", "levels/w2_02_ice_rink.json", "levels/w2_03_mushroom_bounce.json", "levels/w2_04_mud_run.json", "levels/w2_05_forest_run.json", "levels/w2_06_ice_bridge.json", "levels/w2_07_log_slide.json", "levels/w2_08_double_brake.json", "levels/w2_09_mud_landing.json", "levels/w2_10_forest_finale.json" ]
     },
     {
       "id": "gravity-cliffs", "number": 3, "name": "Gravity Cliffs",
       "teaches": "Free fall, projectiles, centre of mass",
-      "theme": { "skyTop": "#8ec9e8", "skyBottom": "#ffe2b8", "hillFar": "#f2c48d", "hillMid": "#e5a568", "hillNear": "#cf8a4f",
-                 "ground": "#d9925a", "groundDark": "#a8633a", "accent": "#ff6f59", "sun": "#fff0c9" },
+      "theme": { "skyTop": "#2a7ff0", "skyBottom": "#8fd6ff", "hillFar": "#ffb870", "hillMid": "#ff9a4a", "hillNear": "#e87a30",
+                 "ground": "#ffa23a", "groundDark": "#a84a22", "accent": "#ff4f6a", "sun": "#fff0b0" },
       "levels": [ "levels/w3_01_first_shot.json", "levels/w3_02_over_the_wall.json", "levels/w3_03_canyon_shot.json", "levels/w3_04_low_bridge.json", "levels/w3_05_drop_and_bounce.json", "levels/w3_06_cliff_top.json", "levels/w3_07_the_window.json", "levels/w3_08_down_the_valley.json", "levels/w3_09_bounce_over.json", "levels/w3_10_grand_canyon.json" ]
     },
     {
       "id": "energy-waterworks", "number": 4, "name": "Energy Waterworks",
       "teaches": "Potential and kinetic energy, conservation, work",
-      "theme": { "skyTop": "#7fc4ee", "skyBottom": "#e8f4ff", "hillFar": "#bfe0c8", "hillMid": "#93c9a6", "hillNear": "#6fae86",
-                 "ground": "#6aa874", "groundDark": "#457a52", "accent": "#3fa9d8", "sun": "#fff4cf" },
+      "theme": { "skyTop": "#0f92ff", "skyBottom": "#b8f0ff", "hillFar": "#4fe0c0", "hillMid": "#2cc8a8", "hillNear": "#1fae90",
+                 "ground": "#3cd48a", "groundDark": "#6a4a2a", "accent": "#1fb6ff", "sun": "#fff4b8" },
       "levels": [ "levels/w4_01_up_the_hill.json", "levels/w4_02_valley_roll.json", "levels/w4_03_aqueduct_tower.json", "levels/w4_04_bounce_up.json", "levels/w4_05_the_waterworks.json", "levels/w4_06_twin_hills.json", "levels/w4_07_ski_jump.json", "levels/w4_08_spring_shot.json", "levels/w4_09_roller_coaster.json", "levels/w4_10_grand_waterworks.json" ]
     }
   ]

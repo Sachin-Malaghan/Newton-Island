@@ -170,6 +170,21 @@ namespace
 					G.Act(ECIAction::Run);
 				} },
 			{ TEXT("62_art_canyon_rest"), 1.4f, [](FCIGame& G, UCISaveGame*) { G.Act(ECIAction::Retry); } },
+			{ TEXT("63_art_slingshot_pull"), 0.9f, [](FCIGame& G, UCISaveGame* S)
+				{
+					int32 W = 0;
+					for (int32 Wi = 0; Wi < (int32)G.Island.Worlds.size(); ++Wi) { if (G.Island.Worlds[Wi].Id == "gravity-cliffs") { W = Wi; } }
+					S->bStudentMode = false;
+					G.StartLevel(W, 0);   // First Shot: hold the fruit pulled back in the slingshot
+					if (G.Sim.Parts.empty()) { return; }
+					const CI::FPartGeometry& Geo = G.Sim.Parts[0].Geo;
+					const FVector2D Pv = G.ToScreen(Geo.Pivot.X, Geo.Pivot.Y);
+					G.GripGrab = 0;
+					G.GripKind = ECIGrip::LauncherAim;
+					G.GripStartPointer = Pv;
+					G.DragGrip(Pv + FVector2D(-G.ScreenH * 0.2, G.ScreenH * 0.12));
+				} },
+			{ nullptr, 0.05f, [](FCIGame& G, UCISaveGame*) { G.GripGrab = -1; } },
 			// The adventure map part-way through: world 1 partly solved, then all solved (the fog lifts off world 2).
 			{ TEXT("50_map_start"), 1.2f, [](FCIGame& G, UCISaveGame* S) { S->Stars.Reset(); G.GoTo(ECIScreen::Levels); } },
 			{ TEXT("51_map_progress"), 1.2f, [](FCIGame& G, UCISaveGame* S)
