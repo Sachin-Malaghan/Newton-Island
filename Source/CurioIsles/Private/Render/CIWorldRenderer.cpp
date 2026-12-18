@@ -635,7 +635,7 @@ namespace
 		}
 	}
 
-	void DrawBall(FScene& S, const FVector2D& P, double R, double Roll, int Face = 0)
+	void DrawBall(FScene& S, const FVector2D& P, double R, double Roll, int Face, double Stretch, double Tilt)
 	{
 		FCIDraw& D = S.D;
 		if (const FCISprite* Body = FCISprites::Get().Find(TEXT("fruit_body")))
@@ -644,9 +644,11 @@ namespace
 			const bool bScream = Face == 1, bOuch = Face == 2;
 			const double Pulse = bScream ? 1.0 + 0.05 * FMath::Sin(S.Time * 38.0) : 1.0;
 			D.Ellipse(P.X, P.Y - R * 1.2, R * 1.25, R * 0.3, Col(0x1f2440, 0.2f), 20);
-			D.Sprite(Body, P.X, P.Y, Sc, Sc, Roll);
+			// Keep area constant as the fruit stretches along its flight path.
+			const double SX = Sc * Stretch, SY = Sc / Stretch;
+			D.Sprite(Body, P.X, P.Y, SX, SY, Face ? Tilt : Roll);
 			const FCISprite* FaceSpr = FCISprites::Get().Find(bScream ? TEXT("fruit_scream") : (bOuch ? TEXT("fruit_ouch") : TEXT("fruit_idle")));
-			D.Sprite(FaceSpr, P.X + (bScream ? 0.012 * FMath::Sin(S.Time * 55.0) : 0.0), P.Y, Sc * Pulse, Sc * Pulse, bScream ? 0.05 * FMath::Sin(S.Time * 30.0) : 0.0);
+			D.Sprite(FaceSpr, P.X + (bScream ? 0.012 * FMath::Sin(S.Time * 55.0) : 0.0), P.Y, SX * Pulse, SY * Pulse, Tilt + (bScream ? 0.05 * FMath::Sin(S.Time * 30.0) : 0.0));
 			return;
 		}
 		D.Circle(P.X, P.Y, R, Col(0xd8413c), 28);
@@ -697,6 +699,11 @@ namespace
 		const FVector2D Across(-Down.Y, Down.X);
 		const FVector2D Crown = Hang + Down * (Len * 0.25);
 		D.Line(Hang.X, Hang.Y, Crown.X, Crown.Y, 0.03, Col(0x5b4a3a));
+		if (const FCISprite* Brass = FCISprites::Get().Find(TEXT("bell")))
+		{
+			D.Sprite(Brass, Crown.X, Crown.Y, (Z.Max.X - Z.Min.X) / 0.86, (Z.Max.Y - Z.Min.Y) / 0.9, Swing);
+			return;
+		}
 		// Bell body: a flared shape in the bell's own frame.
 		TArray<FVector2D> Bell;
 		const double H = (Z.Max.Y - Z.Min.Y) * 0.85, Wd = (Z.Max.X - Z.Min.X) * 0.5;
@@ -1120,6 +1127,15 @@ namespace
 		double Gy = L.ViewMin.Y;
 		GroundYAt(L, (L.ViewMin.X + L.ViewMax.X) * 0.5, Gy);
 		const bool bBackdrop = DrawBackdrop(D, G.ToScreen(0, Gy).Y, Par);
+		if (bBackdrop)
+		{
+			D.ScreenShiftX = Par * 1.28;
+			const double BaseY = G.ToScreen(0, Gy).Y - D.ScreenH * 0.035;
+			const double Sc = D.ScreenH * 0.076;
+			DrawTree(D, D.ScreenW * 0.94, BaseY, Sc * 1.55, FLinearColor::White, 0);
+			DrawTree(D, D.ScreenW * 0.055, BaseY, Sc * 1.26, FLinearColor::White, 0);
+			D.Sprite(FCISprites::Get().Find(TEXT("kiosk")), D.ScreenW * 0.83, BaseY, Sc, Sc, 0);
+		}
 		D.ScreenShiftX = Par * 0.6;
 		// Mesas and balloons sit behind the dunes; the meadow's windmill and trees stand on its hills.
 		const bool bFarScenery = G.CurrentWorld() && G.CurrentWorld()->Id == "gravity-cliffs";
@@ -1304,7 +1320,19 @@ namespace
 				FVector2D PV = P;
 				if (B.Contact >= 0 && !G.bSinking) { PV += FVector2D(B.N.X, B.N.Y) * (B.R * (K - 1.0)); }
 				if (bPull && I == 0) { PV = PullP; Face = 1; }   // pulled back in the pouch: it already knows what is coming
-				DrawBall(S, PV, B.R * K / 1.45, Roll, Face);
+				double Stretch = 1.0, Tilt = 0.0;
+				if (bAir)
+				{
+					Stretch += FMath::Min(0.2, B.V.Length() * 0.016);
+					Tilt = 0.48 * FMath::Atan2(B.V.Y, FMath::Abs(B.V.X) + 0.01);
+				}
+				else if (bPull && I == 0) { Stretch = 1.12; Tilt = -0.18; }
+				else if (G.Phase == ECIPhase::Result)
+				{
+					Stretch += 0.31 * FMath::Exp(-8.0 * G.PhaseTime) * FMath::Cos(22.0 * G.PhaseTime);
+					PV.Y -= B.R * K * (1.0 - 1.0 / Stretch);
+				}
+				DrawBall(S, PV, B.R * K / 1.45, Roll, Face, Stretch, Tilt);
 				if (bAir)
 				{
 					// "AAAAAH!" in a comic burst above the flying fruit (screen space, wobbling).

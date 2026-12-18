@@ -1,0 +1,4 @@
+interface:
+  display_name: "Newton Island"
+  short_description: "Build and test Newton Island puzzles and Blender art"
+  default_prompt: "Use $newton-island to create and verify a distinct new physics challenge."

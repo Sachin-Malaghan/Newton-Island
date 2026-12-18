@@ -234,17 +234,60 @@ def cloud3():
     cloud(3, 4)
 
 
+
+TEAL = material('Enamel • lagoon', '#078182', .31, .3)
+HONEY = material('Brass', '#ffa718', .29, .25, .28)
+CREAM = material('Vanilla', '#fff1bd')
+CORAL = material('Vermilion', '#e94727', .38)
+JADE = material('Jade', '#239768')
+MINT = material('Mint', '#90cf32')
+
+
 def slingshot():
-    # A chunky wooden Y: tapered trunk, two prongs, red rubber wraps on the tips.
-    cone((0, 0, 0.42), 0.17, 0.12, 0.84, WOOD_POST, bevel=0.0)
-    for sx in (-1, 1):
-        ang = math.atan2(0.32, 0.6)
-        cyl((sx * 0.16, 0, 1.18), 0.085, 0.68, WOOD_POST, rot=(0, sx * ang, 0))
-        sphere((sx * 0.32, 0, 1.52), 0.1, WOOD_POST)
-        torus((sx * 0.3, 0, 1.46), 0.1, 0.032, RUBBER, rot=(math.radians(90), 0, 0))
-    PINS['tipL'] = (-0.32, 0, 1.52)
-    PINS['tipR'] = (0.32, 0, 1.52)
-    PINS['rest'] = (0, 0, 1.5)
+    cone((0, 0, .43), .175, .13, .86, WOOD_POST, .02)
+    for z, r, h, mat in [(.09,.22,.17,TEAL),(.19,.21,.045,HONEY),
+                          (.51,.175,.32,TEAL),(.34,.185,.05,HONEY),(.68,.18,.05,HONEY)]:
+        cone((0,0,z), r,r,h,mat,.014)
+    for sx in (-1,1):
+        tube([(0,0,.78),(sx*.23,0,1.03),(sx*.32,0,1.28),(sx*.32,0,1.5)],.113,WOOD_POST)
+        for k in range(4):
+            torus((sx*.32,0,1.35+k*.055),.115,.035,CORAL if k!=1 else CREAM)
+        sphere((sx*.32,0,1.56),.117,HONEY,(1,1,.65))
+    sphere((0,0,.835),.178,TEAL)
+    sphere((0,-.155,.85),.097,HONEY,(1,.45,1))
+    PINS.update(tipL=(-.32,0,1.49),tipR=(.32,0,1.49),rest=(0,0,1.5))
+
+
+def bell():
+    torus((0,0,-.09),.08,.032,HONEY,(math.pi/2,0,0))
+    sphere((0,0,-.43),.298,HONEY,(1,1,1.05))
+    cone((0,0,-.58),.393,.276,.33,HONEY,.035)
+    torus((0,0,-.73),.387,.045,YELLOW)
+    torus((0,0,-.62),.349,.023,CORAL)
+    torus((0,0,-.36),.292,.027,TEAL)
+    sphere((0,0,-.82),.108,CORAL)
+    cube((0,-.325,-.465),(.133,.052,.133),CREAM,.017,(0,math.pi/4,0))
+
+
+def kiosk():
+    # Striped awning, timber frame and a small weather vane.
+    for x in (-.79,.79):
+        cube((x,0,.74),(.14,.87,1.5),WOOD_POST)
+        cube((x,-.44,.36),(.19,.15,.69),TEAL)
+    cube((0,0,.49),(1.56,.75,.97),TEAL,.07)
+    cube((0,-.09,1),(1.95,1.09,.12),WOOD_PLANK)
+    for i in range(9):
+        x=(i-4)*.23
+        mat=CREAM if i%2 else CORAL
+        cube((x,0,1.72),(.239,1.4,.116),mat,.04,(.26,0,0))
+        cube((x,-.65,1.5),(.236,.13,.22),mat,.05)
+        sphere((x,-.65,1.41),.115,mat,(1,.55,.74))
+    cube((0,-.46,.56),(1.18,.09,.45),HONEY,.04)
+    cube((0,-.52,.56),(1.08,.06,.36),TEAL,.025)
+    for x in (-.3,0,.3):
+        cube((x,-.565,.56),(.145,.04,.145),CREAM,.017,(0,math.pi/4,0))
+    for i in range(6):
+        sphere(((i-2.5)*.235,-.38,1.15),.118,ORANGE if i%2 else MINT)
 
 
 def rock2():
@@ -373,11 +416,13 @@ def basket():
 
 
 def tree():
-    cone((0, 0, 0.6), 0.17, 0.11, 1.2, BARK)
-    sphere((0, 0, 1.55), 0.72, LEAF1)
-    sphere((-0.52, 0.1, 1.25), 0.5, LEAF3)
-    sphere((0.52, 0.1, 1.3), 0.55, LEAF3)
-    sphere((0.1, -0.25, 1.95), 0.52, LEAF2)
+    cone((0,0,.57),.16,.092,1.18,WOOD_POST)
+    for x,y,z,r,mat in [(-.48,.05,1.32,.53,JADE),(.46,.1,1.42,.56,LEAF1),
+                        (0,.1,1.94,.65,MINT),(0,-.23,1.56,.62,LEAF2)]:
+        cube((x,y,z),(r*1.88,r*1.68,r*1.89),mat,r*.76,(0,x*.36,x*.5))
+    for x,y,z in [(-.55,-.4,1.38),(.26,-.73,1.46),(-.15,-.55,1.97),(.65,-.34,1.66)]:
+        sphere((x,y,z),.123,ORANGE)
+        sphere((x+.048,y,z+.12),.07,JADE,(1.42,.72,.51))
 
 
 def bush():
@@ -386,7 +431,47 @@ def bush():
     sphere((0.4, 0.02, 0.26), 0.3, LEAF2)
 
 
+def rotor():
+    for i in range(4):
+        a = math.pi*i/2 + .34
+        cube((.42*math.sin(a),0,.42*math.cos(a)),(.18,.12,.76), CREAM,.05,(0,a,0))
+        cube((.69*math.sin(a),0,.69*math.cos(a)),(.19,.13,.16), CORAL,.035,(0,a,0))
+    sphere((0,-.09,0),.22,TEAL)
+    sphere((0,-.26,.05),.115,HONEY)
+
+
+def gate():
+    torus((0,0,0),.7,.115,TEAL,(math.pi/2,0,0))
+    torus((0,-.07,0),.61,.043,CREAM,(math.pi/2,0,0))
+    for i in range(8):
+        a=math.pi*i/4
+        cube((.71*math.sin(a),-.04,.71*math.cos(a)),(.156,.24,.29),HONEY,.04,(0,a,0))
+
+
+def balloon():
+    sphere((0,0,1.25),.64,CORAL,(1,1,1.1))
+    for i in range(10):
+        a=math.pi*i/5
+        sphere((.36*math.cos(a),.36*math.sin(a),1.27),.32,CREAM if i%2 else CORAL,(1,1,2.14))
+    for x in (-.19,.19):
+        tube([(x,0,.19),(x*1.75,0,.87)],.021,BARK)
+    cube((0,0,.15),(.49,.43,.32),TEAL,.05)
+    cube((0,0,.28),(.54,.48,.08),HONEY,.025)
+
+
+def token():
+    cyl((0,0,0),.34,.105,HONEY,(math.pi/2,0,0))
+    torus((0,-.058,0),.298,.031,YELLOW,(math.pi/2,0,0))
+    cube((0,-.093,0),(.26,.065,.26),CREAM,.03,(0,math.pi/4,0))
+
+
 ASSETS = {
+    'rotor': (210, rotor, None),
+    'gate': (210, gate, None),
+    'balloon': (210, balloon, None),
+    'token': (320, token, None),
+    'bell': (340, bell, None),
+    'kiosk': (260, kiosk, None),
     'fruit_body': (260, fruit_body, None),
     'fruit_idle': (260, fruit_idle, None),
     'fruit_scream': (260, fruit_scream, None),
@@ -533,6 +618,25 @@ def render_asset(name, ppm, builder, hide):
     return info, crop
 
 
+# Keep the models editable in a single Blender scene as well as baking the game sprites.
+if os.getenv('ISLAND_BLEND'):
+    for i, build in enumerate([slingshot, bell, kiosk, tree, basket, fruit_body, fruit_idle, rotor, gate, balloon, token]):
+        before = set(sc.objects)
+        build()
+        group = bpy.data.objects.new(build.__name__, None)
+        sc.collection.objects.link(group)
+        for obj in set(sc.objects) - before - {group}:
+            obj.parent = group
+        group.location = ((min(i,5)-2.5)*2.6,0,1.2 if i>=5 or i==1 else 0)
+        if i >= 7:
+            group.location = ((i-8.5)*2.5,0,3.6)
+    cam.location = Vector((0,0,2)) + BACK*DIST
+    cam_d.ortho_scale = 16
+    sc.render.resolution_x, sc.render.resolution_y = 1920, 810
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.environ['ISLAND_BLEND']),compress=True)
+    sys.exit(0)
+
 meta = {}
 crops = {}
 for name, (ppm, builder, hide) in ASSETS.items():
@@ -541,6 +645,12 @@ for name, (ppm, builder, hide) in ASSETS.items():
     print('rendering', name)
     meta[name], crops[name] = render_asset(name, ppm, builder, hide)
 
+manifest = os.path.join(OUT, 'sprites.json')
+if ONLY and os.path.exists(manifest):
+    with open(manifest) as f:
+        meta = {**json.load(f), **meta}
+    with open(manifest,'w') as f:
+        json.dump(meta,f,indent=1)
 if not ONLY:
     meta['_meta'] = {'ycomp': round(1.0 / math.cos(TILT), 4), 'tilt_deg': round(math.degrees(TILT), 1)}
     with open(os.path.join(OUT, 'sprites.json'), 'w') as f:

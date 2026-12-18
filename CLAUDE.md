@@ -1,5 +1,10 @@
 # CURIO ISLES — instructions for Claude Code
 
+## Current build direction
+
+Read [AGENTS.md](AGENTS.md) and the [Newton Island skill](.agents/skills/newton-island/SKILL.md) alongside this spec. The current 2.5D art pipeline uses Blender models and layered sprites. Citrus Canyon in Preview is a separate browser experiment using the eight World 3 slingshot layouts. See README.md for its stage rules. Keep the Unreal physics and learning content intact when iterating on the preview. Follow the delivery instructions in AGENTS.md for every completed build.
+
+
 Read this file in full before changing anything. It is the standing spec for the project; the original pitch
 is summarised here with the decisions taken when it was turned into an Unreal project.
 

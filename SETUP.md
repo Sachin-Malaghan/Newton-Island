@@ -1,6 +1,24 @@
 # CURIO ISLES — setup
 
-This machine is already set up (it built EMBERHOME): Unreal Engine 5.8 with the Android target platform,
+## Local preview and Blender art
+
+Run these commands from the repository root. The browser preview uses Node 22+ with no npm installation. Start `node Preview/server.mjs`, then open http://127.0.0.1:4317/. In a second terminal run `node Preview/test.mjs`. The check searches for a two-star shot on every stage at time zero. Restart the server after changing manifests or level JSON. Refresh the page after changing browser code. Ctrl+C stops a foreground server.
+
+Open `Tools/Art/Orchard.blend` to inspect the editable collection. Regeneration replaces that file, so transfer manual changes to the generator first. These PowerShell commands use Blender 4.5.3 through Python 3.11 in an external virtual environment with bpy==4.5.3 installed.
+
+```powershell
+$env:ISLAND_BLEND = 'Tools/Art/Orchard.blend'
+python Tools/Art/build_sprites.py
+Remove-Item Env:ISLAND_BLEND
+python Tools/Art/build_sprites.py -- Content/Art/Sprites bell kiosk slingshot tree rotor gate balloon token
+```
+
+The first invocation exports the editable scene. The second renders individual transparent sprites and merges their anchors into sprites.json. With Blender desktop use `blender -b --python Tools/Art/build_sprites.py` in place of the Python command, retaining the arguments after `--`. Omit the asset names to rebuild the entire sprite set and model sheet. Review the resulting diff before committing.
+
+## Unreal development machine
+
+
+The original development machine used Unreal Engine 5.8 with the Android target platform,
 Visual Studio 2022, Android Studio + SDK/NDK, JDK 21 for Gradle. The full recipe, every Android fix and
 the Google Play release steps are in `C:\SACHIN\Hollowlight\PLAYBOOK.md` and `C:\SACHIN\Hollowlight\SETUP.md`;
 the scripts in `Tools/Build` are the same ones, renamed for this game.
