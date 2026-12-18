@@ -618,105 +618,106 @@ def render_asset(name, ppm, builder, hide):
     return info, crop
 
 
-# Keep the models editable in a single Blender scene as well as baking the game sprites.
-if os.getenv('ISLAND_BLEND'):
-    for i, build in enumerate([slingshot, bell, kiosk, tree, basket, fruit_body, fruit_idle, rotor, gate, balloon, token]):
-        before = set(sc.objects)
-        build()
-        group = bpy.data.objects.new(build.__name__, None)
-        sc.collection.objects.link(group)
-        for obj in set(sc.objects) - before - {group}:
-            obj.parent = group
-        group.location = ((min(i,5)-2.5)*2.6,0,1.2 if i>=5 or i==1 else 0)
-        if i >= 7:
-            group.location = ((i-8.5)*2.5,0,3.6)
-    cam.location = Vector((0,0,2)) + BACK*DIST
-    cam_d.ortho_scale = 16
-    sc.render.resolution_x, sc.render.resolution_y = 1920, 810
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.environ['ISLAND_BLEND']),compress=True)
-    sys.exit(0)
+if __name__ == "__main__":
+    # Keep the models editable in a single Blender scene as well as baking the game sprites.
+    if os.getenv('ISLAND_BLEND'):
+        for i, build in enumerate([slingshot, bell, kiosk, tree, basket, fruit_body, fruit_idle, rotor, gate, balloon, token]):
+            before = set(sc.objects)
+            build()
+            group = bpy.data.objects.new(build.__name__, None)
+            sc.collection.objects.link(group)
+            for obj in set(sc.objects) - before - {group}:
+                obj.parent = group
+            group.location = ((min(i,5)-2.5)*2.6,0,1.2 if i>=5 or i==1 else 0)
+            if i >= 7:
+                group.location = ((i-8.5)*2.5,0,3.6)
+        cam.location = Vector((0,0,2)) + BACK*DIST
+        cam_d.ortho_scale = 16
+        sc.render.resolution_x, sc.render.resolution_y = 1920, 810
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.environ['ISLAND_BLEND']),compress=True)
+        sys.exit(0)
 
-meta = {}
-crops = {}
-for name, (ppm, builder, hide) in ASSETS.items():
-    if ONLY and name not in ONLY:
-        continue
-    print('rendering', name)
-    meta[name], crops[name] = render_asset(name, ppm, builder, hide)
+    meta = {}
+    crops = {}
+    for name, (ppm, builder, hide) in ASSETS.items():
+        if ONLY and name not in ONLY:
+            continue
+        print('rendering', name)
+        meta[name], crops[name] = render_asset(name, ppm, builder, hide)
 
-manifest = os.path.join(OUT, 'sprites.json')
-if ONLY and os.path.exists(manifest):
-    with open(manifest) as f:
-        meta = {**json.load(f), **meta}
-    with open(manifest,'w') as f:
-        json.dump(meta,f,indent=1)
-if not ONLY:
-    meta['_meta'] = {'ycomp': round(1.0 / math.cos(TILT), 4), 'tilt_deg': round(math.degrees(TILT), 1)}
-    with open(os.path.join(OUT, 'sprites.json'), 'w') as f:
-        json.dump(meta, f, indent=1)
-if os.path.exists(TMP):
-    os.remove(TMP)
+    manifest = os.path.join(OUT, 'sprites.json')
+    if ONLY and os.path.exists(manifest):
+        with open(manifest) as f:
+            meta = {**json.load(f), **meta}
+        with open(manifest,'w') as f:
+            json.dump(meta,f,indent=1)
+    if not ONLY:
+        meta['_meta'] = {'ycomp': round(1.0 / math.cos(TILT), 4), 'tilt_deg': round(math.degrees(TILT), 1)}
+        with open(os.path.join(OUT, 'sprites.json'), 'w') as f:
+            json.dump(meta, f, indent=1)
+    if os.path.exists(TMP):
+        os.remove(TMP)
 
-# ------------------------------------------------------------------ contact sheet for a quick look
-if not ONLY:
-    SW, SH = 1700, 560
-    sheet = np.zeros((SH, SW, 4), np.float32)
-    top, bot = np.array([0.50, 0.78, 0.97]), np.array([1.0, 0.95, 0.80])
-    for yy in range(SH):
-        t = yy / SH
-        sheet[yy, :, :3] = (top * (1 - t) + bot * t)
-        sheet[yy, :, 3] = 1
-    sheet[SH - 90:, :, :3] = np.array([0.37, 0.68, 0.35])
-    cursor = 40
-    ground = SH - 90
+    # ------------------------------------------------------------------ contact sheet for a quick look
+    if not ONLY:
+        SW, SH = 1700, 560
+        sheet = np.zeros((SH, SW, 4), np.float32)
+        top, bot = np.array([0.50, 0.78, 0.97]), np.array([1.0, 0.95, 0.80])
+        for yy in range(SH):
+            t = yy / SH
+            sheet[yy, :, :3] = (top * (1 - t) + bot * t)
+            sheet[yy, :, 3] = 1
+        sheet[SH - 90:, :, :3] = np.array([0.37, 0.68, 0.35])
+        cursor = 40
+        ground = SH - 90
 
-    def paste(name, x, scale=1.0):
-        crop = crops[name]
-        m = meta[name]
-        ch, cw = crop.shape[:2]
-        ax, ay = m['ax'], m['ay']
-        y_top = int(ground - (ch - (ch - ay)) - 0)  # origin sits on the ground line
-        y0 = int(ground - ay)
-        x0 = int(x - ax)
-        for yy in range(ch):
-            for_row = crop[ch - 1 - yy]   # crop rows are bottom-up
-            ty = y0 + yy
-            if ty < 0 or ty >= SH:
-                continue
-            xs0, xs1 = max(0, x0), min(SW, x0 + cw)
-            if xs1 <= xs0:
-                continue
-            src = for_row[xs0 - x0:xs1 - x0]
-            al = src[:, 3:4]
-            sheet[ty, xs0:xs1, :3] = sheet[ty, xs0:xs1, :3] * (1 - al) + src[:, :3] * al
+        def paste(name, x, scale=1.0):
+            crop = crops[name]
+            m = meta[name]
+            ch, cw = crop.shape[:2]
+            ax, ay = m['ax'], m['ay']
+            y_top = int(ground - (ch - (ch - ay)) - 0)  # origin sits on the ground line
+            y0 = int(ground - ay)
+            x0 = int(x - ax)
+            for yy in range(ch):
+                for_row = crop[ch - 1 - yy]   # crop rows are bottom-up
+                ty = y0 + yy
+                if ty < 0 or ty >= SH:
+                    continue
+                xs0, xs1 = max(0, x0), min(SW, x0 + cw)
+                if xs1 <= xs0:
+                    continue
+                src = for_row[xs0 - x0:xs1 - x0]
+                al = src[:, 3:4]
+                sheet[ty, xs0:xs1, :3] = sheet[ty, xs0:xs1, :3] * (1 - al) + src[:, :3] * al
 
-    def paste_c(name, x, lift):
-        # place by centre on a given height above the ground
-        m = meta[name]
-        ch = crops[name].shape[0]
-        global ground
-        g = ground
-        ground = g - lift
-        paste(name, x)
-        ground = g
+        def paste_c(name, x, lift):
+            # place by centre on a given height above the ground
+            m = meta[name]
+            ch = crops[name].shape[0]
+            global ground
+            g = ground
+            ground = g - lift
+            paste(name, x)
+            ground = g
 
-    paste('tree', 120)
-    paste('bush', 330)
-    paste('rock', 1180)
-    paste('basket', 1500)
-    paste('flower', 1320)
-    paste('grass_fg', 1620)
-    paste_c('fruit_body', 560, 330)
-    paste_c('fruit_idle', 560, 330)
-    paste_c('fruit_body', 900, 330)
-    paste_c('fruit_scream', 900, 330)
-    out_img = bpy.data.images.new('sheet', SW, SH, alpha=True)
-    out_img.colorspace_settings.name = 'Non-Color'
-    sheet = np.flipud(sheet)   # image rows are bottom-up
-    out_img.pixels.foreach_set(sheet.ravel())
-    sp = os.path.join(OUT, '_model_sheet.png')
-    out_img.filepath_raw = sp
-    out_img.file_format = 'PNG'
-    out_img.save()
-    print('sheet', sp)
+        paste('tree', 120)
+        paste('bush', 330)
+        paste('rock', 1180)
+        paste('basket', 1500)
+        paste('flower', 1320)
+        paste('grass_fg', 1620)
+        paste_c('fruit_body', 560, 330)
+        paste_c('fruit_idle', 560, 330)
+        paste_c('fruit_body', 900, 330)
+        paste_c('fruit_scream', 900, 330)
+        out_img = bpy.data.images.new('sheet', SW, SH, alpha=True)
+        out_img.colorspace_settings.name = 'Non-Color'
+        sheet = np.flipud(sheet)   # image rows are bottom-up
+        out_img.pixels.foreach_set(sheet.ravel())
+        sp = os.path.join(OUT, '_model_sheet.png')
+        out_img.filepath_raw = sp
+        out_img.file_format = 'PNG'
+        out_img.save()
+        print('sheet', sp)

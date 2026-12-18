@@ -1117,7 +1117,14 @@ namespace
 	void DrawLevel(FCIDraw& D, FCIGame& G)
 	{
 		const CI::FLevelDef& L = *G.CurrentLevel();
-		const CI::FWorldTheme& T = ThemeOf(G);
+		CI::FWorldTheme T = ThemeOf(G);
+		const FCISprite* Landmark = FCISprites::Get().Find(UTF8_TO_TCHAR(L.Id.c_str()));
+		if (Landmark && Landmark->Sky)
+		{
+			T.SkyTop = Landmark->Sky;
+			T.SkyBottom = Landmark->Horizon;
+			T.GroundDark = Landmark->Terrain;
+		}
 		const double Horizon = G.ToScreen(0, L.ViewMin.Y + (L.ViewMax.Y - L.ViewMin.Y) * 0.45).Y;
 		// A slow sway: the layers shift by different amounts (far = little, near = more), so the scene reads as depth.
 		const double Par = FMath::Sin(G.RealTime * 0.42) * D.ScreenH * 0.016;
@@ -1134,7 +1141,30 @@ namespace
 			const double Sc = D.ScreenH * 0.076;
 			DrawTree(D, D.ScreenW * 0.94, BaseY, Sc * 1.55, FLinearColor::White, 0);
 			DrawTree(D, D.ScreenW * 0.055, BaseY, Sc * 1.26, FLinearColor::White, 0);
-			D.Sprite(FCISprites::Get().Find(TEXT("kiosk")), D.ScreenW * 0.83, BaseY, Sc, Sc, 0);
+			// Each miniature shares its key with the original puzzle in Content/Islands.
+			if (Landmark)
+			{
+				const double Size = D.ScreenH * 0.235 * Landmark->Ppm / FMath::Max(Landmark->W, Landmark->H);
+				const bool bFloating = L.Id == "newton.w1.07" || L.Id == "newton.w3.09";
+				const double Offset = bFloating ? D.ScreenH * (0.32 + 0.02 * FMath::Sin(G.RealTime * 1.4)) : 0;
+				D.Sprite(Landmark, D.ScreenW * 0.74, BaseY - Offset, Size, Size, 0);
+				const bool bSnow = Landmark->Weather == TEXT("snow") || Landmark->Weather == TEXT("aurora");
+				const bool bStars = Landmark->Weather == TEXT("stars") || Landmark->Weather == TEXT("sparks");
+				if (bSnow || bStars || Landmark->Weather == TEXT("petals"))
+				{
+					for (int I = 0; I < 36; ++I)
+					{
+						const double X = (Hash(I + 3.1) + 0.008 * FMath::Sin(G.RealTime + I)) * D.ScreenW;
+						const double Y = FMath::Fmod(Hash(I * 5.6) + (bStars ? 0.0 : G.RealTime * 0.09), 1.0) * D.ScreenH * (bStars ? 0.45 : 0.82);
+						const double Radius = D.ScreenH * (bStars ? 0.002 : 0.004);
+						D.Ellipse(X, Y, Radius, bSnow || bStars ? Radius : Radius * 0.55, Col(bSnow ? 0xffffff : bStars ? 0xffebaa : 0xffaece, 0.74f), 8);
+					}
+				}
+			}
+			else
+			{
+				D.Sprite(FCISprites::Get().Find(TEXT("kiosk")), D.ScreenW * 0.83, BaseY, Sc, Sc, 0);
+			}
 		}
 		D.ScreenShiftX = Par * 0.6;
 		// Mesas and balloons sit behind the dunes; the meadow's windmill and trees stand on its hills.

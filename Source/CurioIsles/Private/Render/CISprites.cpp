@@ -24,7 +24,7 @@ void FCISprites::Load()
 	bLoaded = true;
 	const FString Dir = FPaths::ProjectContentDir() / TEXT("Art/Sprites");
 	IImageWrapperModule& Wrapper = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
-	for (const TCHAR* ListName : { TEXT("sprites.json"), TEXT("backdrops.json") })
+	for (const TCHAR* ListName : { TEXT("sprites.json"), TEXT("backdrops.json"), TEXT("journey.json") })
 	{
 	TArray<uint8> Bytes;
 	if (!FFileHelper::LoadFileToArray(Bytes, *(Dir / ListName), FILEREAD_Silent))
@@ -67,6 +67,14 @@ void FCISprites::Load()
 		S.Ppm = J.Num("ppm", 100);
 		S.Ax = J.Num("ax");
 		S.Ay = J.Num("ay");
+		if (J.Has("environment"))
+		{
+			const CI::FJson& Env = J["environment"];
+			S.Sky = static_cast<uint32>(FCString::Strtoui64(UTF8_TO_TCHAR(Env.Str("sky").c_str()), nullptr, 16));
+			S.Horizon = static_cast<uint32>(FCString::Strtoui64(UTF8_TO_TCHAR(Env.Str("glow").c_str()), nullptr, 16));
+			S.Terrain = static_cast<uint32>(FCString::Strtoui64(UTF8_TO_TCHAR(Env.Str("base").c_str()), nullptr, 16));
+			S.Weather = UTF8_TO_TCHAR(Env.Str("weather").c_str());
+		}
 		for (const auto& Pin : J["pins"].Object) { if (Pin.second.Array.size() >= 2) { S.Pins.Add(UTF8_TO_TCHAR(Pin.first.c_str()), FVector2D(Pin.second.Array[0].Number, Pin.second.Array[1].Number)); } }
 		Sprites.Add(UTF8_TO_TCHAR(KV.first.c_str()), S);
 	}

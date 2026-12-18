@@ -4,7 +4,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url));
 const art = '../Content/Art/Sprites/',
   dir = '../Content/Islands/Newton/levels/';
 const levels = readdirSync(new URL(dir, import.meta.url))
-  .filter((n) => /^w3_.*\.json$/.test(n))
+  .filter((n) => /^w[1-4]_.*\.json$/.test(n))
   .sort()
   .map((n) =>
     JSON.parse(
@@ -12,15 +12,17 @@ const levels = readdirSync(new URL(dir, import.meta.url))
         .toString()
         .replace(/^\s*\/\/.*$/gm, ''),
     ),
-  )
-  .filter((l) => l.slots[0].accepts.includes('launcher'));
+  );
 const sprites = {
   ...JSON.parse(read(art + 'sprites.json')),
   ...JSON.parse(read(art + 'backdrops.json')),
+  ...JSON.parse(read(art + 'journey.json')),
 };
 const files = new Map([
   ['/', 'index.html'],
   ['/game.js', 'game.js'],
+  ['/journey.mjs', 'journey.mjs'],
+  ['/scene.mjs', 'scene.mjs'],
   ['/physics.mjs', 'physics.mjs'],
 ]);
 for (const s of Object.values(sprites)) if (s.file) files.set('/' + s.file, art + s.file);
@@ -39,4 +41,6 @@ createServer((req, res) => {
     url === '/' ? 'text/html; charset=utf-8' : url.endsWith('.png') ? 'image/png' : 'text/javascript',
   );
   res.end(read(files.get(url)));
-}).listen(4317, '127.0.0.1', () => console.log('http://127.0.0.1:4317'));
+}).listen(Number(process.env.PORT || 4317), '127.0.0.1', function () {
+  console.log('http://127.0.0.1:' + this.address().port);
+});

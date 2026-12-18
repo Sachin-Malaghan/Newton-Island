@@ -13,21 +13,26 @@ By Brainrot Interactive Studios.
 - `CLAUDE.md` — the project spec and how to build, test and run.
 - `SETUP.md` — machine setup and release steps.
 - `Content/Islands/` — all game content (JSON).
-## Play Citrus Canyon locally
 
-From the repository root run `node Preview/server.mjs` with Node 22 or newer. Open [the game](http://127.0.0.1:4317/). Drag left and down anywhere on the scene, then release. Dots show the predicted flight. A bell earns one star. Pick up the golden token on the same flight for two. The level selector remembers your best results in this browser.
+## Play all 40 levels locally
 
-| Stage | New decision |
-| --- | --- |
-| Orchard School | Balance launch angle and power |
-| Rooftop Run | Clear a tower with a high arc |
-| Trade Winds | Account for horizontal acceleration |
-| Underpass | Keep the shot low under a bridge |
-| Thermal Springs | Use a localized updraft |
-| Keyhole | Pass through a narrow vertical opening |
-| Sky Ferry | Time the moving balloon and bell |
-| Twin Gates | Carry velocity through a portal pair |
+Run `node Preview/server.mjs` with Node 22 or newer, then open [Newton Island](http://127.0.0.1:4317/). The **Map** opens all four worlds. Choose any miniature to play. The address bar keeps the level ID so a refresh returns to the same stop.
 
-This standalone browser experiment uses eight World 3 launcher layouts and the Unreal sprite library. It uses its own JavaScript flight model and ends a shot on contact. The new mechanics and local scores apply to this preview. The full Unreal project retains 40 puzzles and uses the refreshed renderer. The Website folder contains the landing page.
+Drag anywhere in the direction shown below the level. The dots preview the attempt. Release to go, press **R** to retry or **Esc** to cancel. An ordinary win earns one star. Centre the landing or stop on the gold mark to earn a second star. On the eight bell stages, catch the token on the same shot. Best scores stay in this browser, including scores from the original Citrus Canyon preview.
 
-See [AGENTS.md](AGENTS.md) for the project direction and [SETUP.md](SETUP.md) for verification and Blender exports.
+| Stop | Motion Meadow | Force Forest | Citrus Canyon | Energy Waterworks |
+| --- | --- | --- | --- | --- |
+| 1 | Harvest Mill · ramp height | Snowline · ice to snow | Orchard School · aim and power | Millrace · uphill coast |
+| 2 | Petal Post · rolling stop | Igloo Curling · bank shot | Rooftop Run · high lob | Tidal Basin · changing drag |
+| 3 | Ribbon Bridge · takeoff lip | Spore Spring · angled bounce | Trade Winds · tailwind | Star Tower · moving shutter |
+| 4 | Platform Nine · brake point | Bog Cabin · mud crossing | Underpass · flat shot | Lily Steps · three rebounds |
+| 5 | Beacon Bay · rising gate | Honey Trail · sticky landing | Drum Duet · drum relay | Piston Port · rising spring |
+| 6 | Steam Express · speed check | Prism Pass · cracking ice | Thermal Springs · updraft | Twin Arches · recover energy |
+| 7 | Wing Walk · lift pulse | Timber Slide · shed cargo | Keyhole · narrow gap | Glacier Jump · adjustable ski jump |
+| 8 | Hayride · parachute drag | Magnet Yard · dual brakes | Sky Ferry · moving bell | Lantern Rise · terrace stop |
+| 9 | Dune Garden · sand length | Frog Pond · skip on water | Kite Wall · gust and ridge | Orbit Pier · loop and brake |
+| 10 | Clockwork Fair · moving basket | Acorn Relay · ramp to spring | Twin Gates · portal pair | Crown Cascade · spring to lift |
+
+The browser campaign and Unreal game share level IDs and artwork. Eight canyon stages use the original launcher layouts. The other 32 are browser reinterpretations with their own geometry and mechanics. Unreal keeps the original 40 educational puzzles, its deterministic solver and Student Mode. Its renderer loads the new landmarks and environment settings. Website contains the landing page.
+
+See [AGENTS.md](AGENTS.md) for development guidance and [SETUP.md](SETUP.md) for tests and Blender exports.

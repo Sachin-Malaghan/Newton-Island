@@ -2,7 +2,7 @@
 
 ## Current build direction
 
-Read [AGENTS.md](AGENTS.md) and the [Newton Island skill](.agents/skills/newton-island/SKILL.md) alongside this spec. The current 2.5D art pipeline uses Blender models and layered sprites. Citrus Canyon in Preview is a separate browser experiment using the eight World 3 slingshot layouts. See README.md for its stage rules. Keep the Unreal physics and learning content intact when iterating on the preview. Follow the delivery instructions in AGENTS.md for every completed build.
+Read [AGENTS.md](AGENTS.md) and the [Newton Island skill](.agents/skills/newton-island/SKILL.md) alongside this spec. The current 2.5D art pipeline uses Blender models and layered sprites. The browser campaign in Preview has 40 levels. It combines the eight World 3 launchers with 32 distinct browser puzzles. Tools/Art/journey.py generates Journey.blend and journey.json alongside the original Orchard collection. The UE renderer looks up the new landmarks, sky colors and weather by level ID. See README.md for its stage rules. Keep the Unreal physics and learning content intact when iterating on the preview. Follow the delivery instructions in AGENTS.md for every completed build.
 
 
 Read this file in full before changing anything. It is the standing spec for the project; the original pitch
@@ -69,7 +69,7 @@ Tools/SimHarness  builds Core with plain MSVC: every physics/level check in ~2 s
   world or island is new JSON (plus art/behaviours only when it needs new kinds of parts).
 - **Track joints:** a body sliding along a surface onto an adjoining one within 60° follows it at the same
   speed (a smoothly curved track), so energy is conserved as in the textbook; steeper corners are walls.
-- **No authored assets.** The game runs on `/Engine/Maps/Entry` with world rendering disabled; `ACIHUD`
+- **Original rendering approach, now extended with Blender sprites.** The game runs on `/Engine/Maps/Entry` with world rendering disabled; `ACIHUD`
   paints everything with canvas triangles and the engine's Roboto font. The look (illustrated storybook:
   soft rounded shapes, warm gradients, layered parallax hills with haze, grey veil over the broken machine
   that washes away in a colour wave on success) lives in code. Painted art can be layered in later

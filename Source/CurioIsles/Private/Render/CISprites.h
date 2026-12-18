@@ -13,6 +13,9 @@ struct FCISprite
 	double W = 0, H = 0;      // pixels
 	double Ppm = 100;         // pixels per world metre
 	double Ax = 0, Ay = 0;    // origin, in pixels from the top-left
+	// Journey landmarks carry the same lighting recipe as the browser scene.
+	uint32 Sky = 0, Horizon = 0, Terrain = 0;
+	FString Weather;
 	TMap<FString, FVector2D> Pins;   // named points in pixels from the top-left (e.g. the slingshot fork tips)
 	bool IsValid() const { return Texture != nullptr; }
 };

@@ -1,0 +1,646 @@
+{
+  "newton.w1.01": {
+    "file": "newton.w1.01.png",
+    "w": 342,
+    "h": 402,
+    "ppm": 166,
+    "ax": 171.0,
+    "ay": 359.41,
+    "model": "mill",
+    "biome": "meadow",
+    "environment": {
+      "sky": "38b9de",
+      "glow": "ffe9a7",
+      "far": "68b497",
+      "base": "50964e",
+      "rim": "d1ec62",
+      "weather": "pollen",
+      "land": "hills"
+    }
+  },
+  "newton.w1.02": {
+    "file": "newton.w1.02.png",
+    "w": 347,
+    "h": 402,
+    "ppm": 166,
+    "ax": 173.0,
+    "ay": 363.79,
+    "model": "florists",
+    "biome": "bloom",
+    "environment": {
+      "sky": "ff9e98",
+      "glow": "fff0cd",
+      "far": "de8589",
+      "base": "b04b71",
+      "rim": "ffc1ba",
+      "weather": "petals",
+      "land": "orchard"
+    }
+  },
+  "newton.w1.03": {
+    "file": "newton.w1.03.png",
+    "w": 438,
+    "h": 250,
+    "ppm": 166,
+    "ax": 219.0,
+    "ay": 230.03,
+    "model": "bridge",
+    "biome": "river",
+    "environment": {
+      "sky": "53ceec",
+      "glow": "fff5cc",
+      "far": "56a6ae",
+      "base": "2e7883",
+      "rim": "70e3d0",
+      "weather": "mist",
+      "land": "river"
+    }
+  },
+  "newton.w1.04": {
+    "file": "newton.w1.04.png",
+    "w": 410,
+    "h": 349,
+    "ppm": 166,
+    "ax": 205.0,
+    "ay": 316.9,
+    "model": "depot",
+    "biome": "town",
+    "environment": {
+      "sky": "6db7ec",
+      "glow": "ffe6cb",
+      "far": "b18ba4",
+      "base": "854760",
+      "rim": "fcc078",
+      "weather": "smoke",
+      "land": "city"
+    }
+  },
+  "newton.w1.05": {
+    "file": "newton.w1.05.png",
+    "w": 178,
+    "h": 483,
+    "ppm": 166,
+    "ax": 89.0,
+    "ay": 447.39,
+    "model": "beacon",
+    "biome": "sea",
+    "environment": {
+      "sky": "5bc3e5",
+      "glow": "fff0bd",
+      "far": "53a6c9",
+      "base": "267aa4",
+      "rim": "fbd991",
+      "weather": "mist",
+      "land": "harbor"
+    }
+  },
+  "newton.w1.06": {
+    "file": "newton.w1.06.png",
+    "w": 408,
+    "h": 348,
+    "ppm": 166,
+    "ax": 206.04,
+    "ay": 310.2,
+    "model": "locomotive",
+    "biome": "rail",
+    "environment": {
+      "sky": "fb9162",
+      "glow": "ffdda5",
+      "far": "bb6759",
+      "base": "6b4453",
+      "rim": "e3b175",
+      "weather": "smoke",
+      "land": "city"
+    }
+  },
+  "newton.w1.07": {
+    "file": "newton.w1.07.png",
+    "w": 418,
+    "h": 327,
+    "ppm": 166,
+    "ax": 193.9,
+    "ay": 297.57,
+    "model": "plane",
+    "biome": "sky",
+    "environment": {
+      "sky": "4b9deb",
+      "glow": "cbf6ff",
+      "far": "79c6db",
+      "base": "629cbb",
+      "rim": "fdf4cc",
+      "weather": "mist",
+      "land": "peaks"
+    }
+  },
+  "newton.w1.08": {
+    "file": "newton.w1.08.png",
+    "w": 360,
+    "h": 467,
+    "ppm": 166,
+    "ax": 180.0,
+    "ay": 427.74,
+    "model": "wagon",
+    "biome": "field",
+    "environment": {
+      "sky": "f6b36e",
+      "glow": "fff0b9",
+      "far": "dca549",
+      "base": "9e6640",
+      "rim": "f8d761",
+      "weather": "pollen",
+      "land": "hills"
+    }
+  },
+  "newton.w1.09": {
+    "file": "newton.w1.09.png",
+    "w": 270,
+    "h": 382,
+    "ppm": 166,
+    "ax": 141.64,
+    "ay": 374.66,
+    "model": "cactus",
+    "biome": "sand",
+    "environment": {
+      "sky": "fc825b",
+      "glow": "ffe1a1",
+      "far": "e78d59",
+      "base": "a84e44",
+      "rim": "fddd75",
+      "weather": "dust",
+      "land": "dunes"
+    }
+  },
+  "newton.w1.10": {
+    "file": "newton.w1.10.png",
+    "w": 268,
+    "h": 505,
+    "ppm": 166,
+    "ax": 134.0,
+    "ay": 474.83,
+    "model": "clock",
+    "biome": "dusk",
+    "environment": {
+      "sky": "614f97",
+      "glow": "f99280",
+      "far": "994a70",
+      "base": "4f315b",
+      "rim": "f9ac68",
+      "weather": "stars",
+      "land": "city"
+    }
+  },
+  "newton.w2.01": {
+    "file": "newton.w2.01.png",
+    "w": 394,
+    "h": 436,
+    "ppm": 166,
+    "ax": 196.98,
+    "ay": 427.36,
+    "model": "firs",
+    "biome": "snow",
+    "environment": {
+      "sky": "6aaceb",
+      "glow": "f6faff",
+      "far": "78b2cc",
+      "base": "396087",
+      "rim": "d9ffff",
+      "weather": "snow",
+      "land": "peaks"
+    }
+  },
+  "newton.w2.02": {
+    "file": "newton.w2.02.png",
+    "w": 386,
+    "h": 301,
+    "ppm": 166,
+    "ax": 193.0,
+    "ay": 208.09,
+    "model": "igloo",
+    "biome": "ice",
+    "environment": {
+      "sky": "687ad9",
+      "glow": "f0ddff",
+      "far": "7dabec",
+      "base": "45549c",
+      "rim": "b9fbff",
+      "weather": "snow",
+      "land": "glacier"
+    }
+  },
+  "newton.w2.03": {
+    "file": "newton.w2.03.png",
+    "w": 494,
+    "h": 391,
+    "ppm": 166,
+    "ax": 240.36,
+    "ay": 347.93,
+    "model": "mushroom",
+    "biome": "spore",
+    "environment": {
+      "sky": "5d58a0",
+      "glow": "f9b3b0",
+      "far": "835c9e",
+      "base": "46375f",
+      "rim": "f4a2d9",
+      "weather": "spores",
+      "land": "grove"
+    }
+  },
+  "newton.w2.04": {
+    "file": "newton.w2.04.png",
+    "w": 370,
+    "h": 390,
+    "ppm": 166,
+    "ax": 185.0,
+    "ay": 352.55,
+    "model": "cabin",
+    "biome": "bog",
+    "environment": {
+      "sky": "47ac9f",
+      "glow": "f1eaaa",
+      "far": "6fa881",
+      "base": "32695d",
+      "rim": "a2cf5b",
+      "weather": "mist",
+      "land": "grove"
+    }
+  },
+  "newton.w2.05": {
+    "file": "newton.w2.05.png",
+    "w": 358,
+    "h": 360,
+    "ppm": 166,
+    "ax": 172.36,
+    "ay": 311.22,
+    "model": "hive",
+    "biome": "honey",
+    "environment": {
+      "sky": "eb985f",
+      "glow": "fff4ae",
+      "far": "d09c41",
+      "base": "7f6637",
+      "rim": "ffe767",
+      "weather": "pollen",
+      "land": "orchard"
+    }
+  },
+  "newton.w2.06": {
+    "file": "newton.w2.06.png",
+    "w": 381,
+    "h": 508,
+    "ppm": 166,
+    "ax": 184.99,
+    "ay": 444.0,
+    "model": "crystals",
+    "biome": "aurora",
+    "environment": {
+      "sky": "172855",
+      "glow": "47c5bd",
+      "far": "318ba2",
+      "base": "243661",
+      "rim": "9cebf8",
+      "weather": "aurora",
+      "land": "glacier"
+    }
+  },
+  "newton.w2.07": {
+    "file": "newton.w2.07.png",
+    "w": 456,
+    "h": 429,
+    "ppm": 166,
+    "ax": 228.0,
+    "ay": 383.3,
+    "model": "lumber",
+    "biome": "cedar",
+    "environment": {
+      "sky": "45868b",
+      "glow": "fbeaac",
+      "far": "639775",
+      "base": "275952",
+      "rim": "bdd770",
+      "weather": "dust",
+      "land": "woods"
+    }
+  },
+  "newton.w2.08": {
+    "file": "newton.w2.08.png",
+    "w": 384,
+    "h": 388,
+    "ppm": 166,
+    "ax": 192.0,
+    "ay": 355.31,
+    "model": "magnet",
+    "biome": "neon",
+    "environment": {
+      "sky": "292060",
+      "glow": "b15599",
+      "far": "633673",
+      "base": "292547",
+      "rim": "ff94b7",
+      "weather": "stars",
+      "land": "city"
+    }
+  },
+  "newton.w2.09": {
+    "file": "newton.w2.09.png",
+    "w": 400,
+    "h": 299,
+    "ppm": 166,
+    "ax": 200.0,
+    "ay": 259.04,
+    "model": "frog",
+    "biome": "pond",
+    "environment": {
+      "sky": "3b9bca",
+      "glow": "f3ecaf",
+      "far": "448f93",
+      "base": "1d6471",
+      "rim": "94df92",
+      "weather": "pollen",
+      "land": "river"
+    }
+  },
+  "newton.w2.10": {
+    "file": "newton.w2.10.png",
+    "w": 338,
+    "h": 413,
+    "ppm": 166,
+    "ax": 169.0,
+    "ay": 402.68,
+    "model": "acorn",
+    "biome": "amber",
+    "environment": {
+      "sky": "df6b47",
+      "glow": "ffd79b",
+      "far": "c97c49",
+      "base": "7e4541",
+      "rim": "fda956",
+      "weather": "petals",
+      "land": "woods"
+    }
+  },
+  "newton.w3.05": {
+    "file": "newton.w3.05.png",
+    "w": 420,
+    "h": 331,
+    "ppm": 166,
+    "ax": 210.0,
+    "ay": 316.53,
+    "model": "festival",
+    "biome": "festival",
+    "environment": {
+      "sky": "4d3580",
+      "glow": "ff9463",
+      "far": "b85160",
+      "base": "47264b",
+      "rim": "ffd74d",
+      "weather": "sparks",
+      "land": "city"
+    }
+  },
+  "newton.w3.09": {
+    "file": "newton.w3.09.png",
+    "w": 342,
+    "h": 426,
+    "ppm": 166,
+    "ax": 171.0,
+    "ay": 428.33,
+    "model": "kite",
+    "biome": "kite",
+    "environment": {
+      "sky": "309ecf",
+      "glow": "fff1af",
+      "far": "75aaa7",
+      "base": "476b79",
+      "rim": "d8dd63",
+      "weather": "mist",
+      "land": "peaks"
+    }
+  },
+  "newton.w4.01": {
+    "file": "newton.w4.01.png",
+    "w": 386,
+    "h": 389,
+    "ppm": 166,
+    "ax": 193.0,
+    "ay": 368.64,
+    "model": "wheel",
+    "biome": "canal",
+    "environment": {
+      "sky": "61c5d2",
+      "glow": "f9dc87",
+      "far": "4d9bad",
+      "base": "185476",
+      "rim": "84d69a",
+      "weather": "pollen",
+      "land": "harbor"
+    }
+  },
+  "newton.w4.02": {
+    "file": "newton.w4.02.png",
+    "w": 390,
+    "h": 422,
+    "ppm": 166,
+    "ax": 195.0,
+    "ay": 398.34,
+    "model": "boat",
+    "biome": "tide",
+    "environment": {
+      "sky": "589ec2",
+      "glow": "fbc6a5",
+      "far": "537bb3",
+      "base": "2a5377",
+      "rim": "f8dc88",
+      "weather": "mist",
+      "land": "river"
+    }
+  },
+  "newton.w4.03": {
+    "file": "newton.w4.03.png",
+    "w": 380,
+    "h": 471,
+    "ppm": 166,
+    "ax": 158.81,
+    "ay": 414.72,
+    "model": "observatory",
+    "biome": "stars",
+    "environment": {
+      "sky": "161b4e",
+      "glow": "9575c1",
+      "far": "49498b",
+      "base": "20204c",
+      "rim": "fbd59d",
+      "weather": "stars",
+      "land": "peaks"
+    }
+  },
+  "newton.w4.04": {
+    "file": "newton.w4.04.png",
+    "w": 401,
+    "h": 271,
+    "ppm": 166,
+    "ax": 201.0,
+    "ay": 215.72,
+    "model": "lily",
+    "biome": "lotus",
+    "environment": {
+      "sky": "e283ac",
+      "glow": "ffd8ad",
+      "far": "b78daa",
+      "base": "665585",
+      "rim": "f6b3d8",
+      "weather": "petals",
+      "land": "river"
+    }
+  },
+  "newton.w4.05": {
+    "file": "newton.w4.05.png",
+    "w": 322,
+    "h": 316,
+    "ppm": 166,
+    "ax": 149.38,
+    "ay": 285.18,
+    "model": "pump",
+    "biome": "copper",
+    "environment": {
+      "sky": "437686",
+      "glow": "ffb272",
+      "far": "a46757",
+      "base": "54414c",
+      "rim": "f8b969",
+      "weather": "smoke",
+      "land": "city"
+    }
+  },
+  "newton.w4.06": {
+    "file": "newton.w4.06.png",
+    "w": 420,
+    "h": 367,
+    "ppm": 166,
+    "ax": 210.0,
+    "ay": 340.75,
+    "model": "aqueduct",
+    "biome": "sunset",
+    "environment": {
+      "sky": "dd535c",
+      "glow": "ffd484",
+      "far": "b75c61",
+      "base": "78455b",
+      "rim": "f7c573",
+      "weather": "dust",
+      "land": "dunes"
+    }
+  },
+  "newton.w4.07": {
+    "file": "newton.w4.07.png",
+    "w": 422,
+    "h": 380,
+    "ppm": 166,
+    "ax": 211.0,
+    "ay": 373.16,
+    "model": "gondola",
+    "biome": "summit",
+    "environment": {
+      "sky": "4261ad",
+      "glow": "f1d7da",
+      "far": "82aebe",
+      "base": "384b7c",
+      "rim": "f1edff",
+      "weather": "aurora",
+      "land": "peaks"
+    }
+  },
+  "newton.w4.08": {
+    "file": "newton.w4.08.png",
+    "w": 408,
+    "h": 469,
+    "ppm": 166,
+    "ax": 204.0,
+    "ay": 437.2,
+    "model": "pagoda",
+    "biome": "lantern",
+    "environment": {
+      "sky": "352968",
+      "glow": "e56c90",
+      "far": "714373",
+      "base": "311d4b",
+      "rim": "f2ac55",
+      "weather": "sparks",
+      "land": "harbor"
+    }
+  },
+  "newton.w4.09": {
+    "file": "newton.w4.09.png",
+    "w": 430,
+    "h": 407,
+    "ppm": 166,
+    "ax": 215.0,
+    "ay": 395.66,
+    "model": "ferris",
+    "biome": "midway",
+    "environment": {
+      "sky": "231952",
+      "glow": "fc8c9f",
+      "far": "70438e",
+      "base": "342053",
+      "rim": "ffe073",
+      "weather": "sparks",
+      "land": "harbor"
+    }
+  },
+  "newton.w4.10": {
+    "file": "newton.w4.10.png",
+    "w": 478,
+    "h": 523,
+    "ppm": 166,
+    "ax": 239.0,
+    "ay": 487.22,
+    "model": "palace",
+    "biome": "palace",
+    "environment": {
+      "sky": "194a8d",
+      "glow": "fead86",
+      "far": "6262a6",
+      "base": "2b396e",
+      "rim": "ffca54",
+      "weather": "stars",
+      "land": "harbor"
+    }
+  },
+  "trolley": {
+    "file": "trolley.png",
+    "w": 236,
+    "h": 155,
+    "ppm": 166,
+    "ax": 118.0,
+    "ay": 130.63,
+    "model": "trolley"
+  },
+  "trampoline": {
+    "file": "trampoline.png",
+    "w": 280,
+    "h": 126,
+    "ppm": 166,
+    "ax": 140.0,
+    "ay": 101.42,
+    "model": "trampoline"
+  },
+  "target": {
+    "file": "target.png",
+    "w": 222,
+    "h": 128,
+    "ppm": 166,
+    "ax": 111.0,
+    "ay": 85.58,
+    "model": "target"
+  },
+  "fir": {
+    "file": "fir.png",
+    "w": 250,
+    "h": 413,
+    "ppm": 166,
+    "ax": 125.0,
+    "ay": 402.59,
+    "model": "fir"
+  }
+}

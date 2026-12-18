@@ -2,7 +2,7 @@
 
 ## Local preview and Blender art
 
-Run these commands from the repository root. The browser preview uses Node 22+ with no npm installation. Start `node Preview/server.mjs`, then open http://127.0.0.1:4317/. In a second terminal run `node Preview/test.mjs`. The check searches for a two-star shot on every stage at time zero. Restart the server after changing manifests or level JSON. Refresh the page after changing browser code. Ctrl+C stops a foreground server.
+Run these commands from the repository root. The browser preview uses Node 22+ with no npm installation. Start `node Preview/server.mjs`, then open http://127.0.0.1:4317/. In a second terminal run `node Preview/test.mjs`. The check searches for a two-star route on all 40 stages. For the 32 journey puzzles it checks one-star routes, misses, mandatory events, deterministic replay, art and control mappings. Timed journey puzzles must have two-star solutions in at least three sampled phases. Restart the server after changing manifests or level JSON. Refresh the page after changing browser code. Ctrl+C stops a foreground server.
 
 Open `Tools/Art/Orchard.blend` to inspect the editable collection. Regeneration replaces that file, so transfer manual changes to the generator first. These PowerShell commands use Blender 4.5.3 through Python 3.11 in an external virtual environment with bpy==4.5.3 installed.
 
@@ -14,6 +14,21 @@ python Tools/Art/build_sprites.py -- Content/Art/Sprites bell kiosk slingshot tr
 ```
 
 The first invocation exports the editable scene. The second renders individual transparent sprites and merges their anchors into sprites.json. With Blender desktop use `blender -b --python Tools/Art/build_sprites.py` in place of the Python command, retaining the arguments after `--`. Omit the asset names to rebuild the entire sprite set and model sheet. Review the resulting diff before committing.
+
+### Journey landmarks and environments
+
+`Tools/Art/Journey.blend` contains 32 miniature landmarks and four reusable props arranged in a 6 × 6 scene. Each landmark parent is named after the source level ID. Edit the builders in `Tools/Art/journey.py` for repeatable changes. The file imports the original shading and camera helpers. Use a separate Blender process to protect unsaved work.
+
+```powershell
+$env:JOURNEY_BLEND = 'Tools/Art/Journey.blend'
+python Tools/Art/journey.py
+Remove-Item Env:JOURNEY_BLEND
+python Tools/Art/journey.py -- Content/Art/Sprites
+```
+
+To rebuild just one miniature, append its full ID to the last command, for example `newton.w2.09`. Edit `Tools/Art/biomes.json` for lighting, weather and landscape. A bake writes the environment into `Content/Art/Sprites/journey.json`. Review the sprite, anchor, manifest and generated scene before committing. Restart the browser server to reload the manifests.
+
+The browser uses the last two components of each level ID to calculate its stage code (world × 10 + level). The original eight canyon shots retain their own order for compatibility with legacy scores. The 32 other levels use the same 120 Hz path function for aiming and playback. Keep visual-only effects outside that function. Smoke-test one stage in each world on a phone-sized viewport and check the result on a desktop.
 
 ## Unreal development machine
 

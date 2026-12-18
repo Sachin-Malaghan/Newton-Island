@@ -1,8 +1,11 @@
+import { code, canyon, machine, gesture, input, run, regions, stops } from './journey.mjs';
+import { scene, palette } from './scene.mjs';
 import { origin, stages, rise, trajectory } from './physics.mjs';
 const $ = (s) => document.querySelector(s),
   canvas = $('canvas'),
   g = canvas.getContext('2d'),
-  menu = $('select'),
+  journal = $('#journal'),
+  meters = $('#meters'),
   hint = $('#hint'),
   next = $('#next');
 const { sprites, levels } = await (await fetch('/data')).json();
@@ -38,36 +41,143 @@ let k,
   last = 0,
   prev = [],
   score = {};
+
+const drawJourney = scene({ g, sprite, line, box, oval, sprites });
+let pos = 0,
+  num,
+  model,
+  pointerId,
+  instruction,
+  mark = 0;
 try {
-  score = JSON.parse(localStorage.citrusScores || '{}');
+  score = JSON.parse(localStorage.islandStars || '{}') || {};
+  const previous = JSON.parse(localStorage.citrusScores || '{}');
+  for (const [i, n] of canyon.entries())
+    if (previous[i]) score[n] = Math.max(score[n] || 0, previous[i]);
 } catch {}
+const info = (n) => stops[n] || stages[canyon.indexOf(n)];
+const starText = (n) => '★'.repeat(score[n] || 0) + '☆'.repeat(2 - (score[n] || 0));
 function labels() {
-  menu.replaceChildren(
-    ...stages.map(([name], i) => new Option(i + 1 + ' · ' + name + '  ' + '★'.repeat(score[i] || 0), i)),
-  );
-  menu.value = k;
+  $('#stars').textContent = starText(num);
+  $('#region').textContent = regions[Math.floor(pos / 10)] + '  ·  ' + ((pos % 10) + 1) + '/10';
+  $('#title').textContent = info(num)[0];
+  document.title = info(num)[0] + ' · Newton Island';
 }
 function reset(i) {
-  if (k !== i) prev = [];
-  k = i;
+  if (pos !== i) prev = [];
+  pos = i;
   l = levels[i];
+  num = code(l);
+  k = canyon.indexOf(num);
   labels();
   const [left, , right, top] = l.view;
   scale = Math.min(1600 / (right - left), 642 / (top + 0.42));
   X = (x) => 800 + (x - (left + right) / 2) * scale;
   Y = (y) => 732 - y * scale;
-  [x0, y0] = origin(l);
-  shot = drag = aim = finish = null;
+  if (k >= 0) [x0, y0] = origin(l);
+  else [x0, y0] = [0, 0];
+  model = k < 0 ? machine(num) : null;
+  shot = drag = aim = finish = pointerId = null;
   particles = [];
+  mark = 0;
+  meters.hidden = true;
   next.hidden = true;
-  hint.textContent = stages[k][1];
+  instruction =
+    info(num)[1] + (model ? '  ·  ' + gesture(num)[1] : k === 0 ? '' : '  ·  Pull left and down');
+  hint.textContent = instruction;
+  canvas.setAttribute('aria-label', instruction);
+  if (model) {
+    meters.replaceChildren();
+    for (const [axis, kind] of [
+      [gesture(num)[0], stops[num][2]],
+      ['↕', stops[num][5]],
+    ]) {
+      if (!kind) continue;
+      const row = document.createElement('div');
+      row.className = 'meter';
+      row.textContent = axis + ' ' + kind;
+      row.append(document.createElement('meter'));
+      meters.append(row);
+    }
+  }
+  history.replaceState(null, '', '#' + l.id);
 }
-menu.onchange = () => reset(+menu.value);
-next.onclick = () => reset((k + 1) % levels.length);
-$('#reset').onclick = () => reset(k);
+function closeMap() {
+  journal.hidden = true;
+  $('nav').inert = false;
+  $('footer').inert = false;
+  $('#atlas').focus();
+}
+function showMap(world = Math.floor(pos / 10)) {
+  if (drag) cancel();
+  journal.hidden = false;
+  $('nav').inert = true;
+  $('footer').inert = true;
+  const earned = levels.reduce((s, l) => s + (score[code(l)] || 0), 0);
+  const cleared = levels.filter((l) => score[code(l)]).length;
+  $('#progress').textContent =
+    (earned === 80
+      ? 'Island mastered'
+      : cleared === 40
+        ? 'Journey complete'
+        : cleared + ' / 40 cleared') +
+    '   ·   ★ ' +
+    earned +
+    ' / 80';
+  $('#tabs').replaceChildren(
+    ...regions.map((name, i) => {
+      const tab = document.createElement('button');
+      tab.textContent = name;
+      tab.className = i === world ? 'chosen' : '';
+      tab.onclick = () => showMap(i);
+      return tab;
+    }),
+  );
+  $('#tiles').replaceChildren(
+    ...levels.slice(world * 10, world * 10 + 10).map((level, i) => {
+      const n = code(level),
+        index = canyon.indexOf(n),
+        tile = document.createElement('button');
+      tile.className = 'tile';
+      tile.setAttribute('aria-current', pos === world * 10 + i);
+      const m =
+        index < 0
+          ? level.id
+          : ['kiosk', 'bell', 'rotor', 'slingshot', 'rotor', 'token', 'balloon', 'gate'][index];
+      const img = document.createElement('img');
+      img.src = sprites[m].file;
+      img.alt = '';
+      const shade = index < 0 ? palette(sprites[level.id]) : { sky: '#37b8ee', glow: '#ffde91' };
+      img.style.background = 'linear-gradient(160deg,' + shade.sky + ',' + shade.glow + ')';
+      const number = document.createElement('i');
+      number.textContent = String(i + 1).padStart(2, '0');
+      const stars = document.createElement('b');
+      stars.textContent = starText(n);
+      tile.append(img, number, info(n)[0], stars);
+      tile.onclick = () => {
+        reset(world * 10 + i);
+        closeMap();
+      };
+      return tile;
+    }),
+  );
+  $('#close').focus();
+}
+$('#atlas').onclick = () => showMap();
+$('#close').onclick = closeMap;
+document.onkeydown = (e) => {
+  if (e.key === 'Escape') {
+    if (!journal.hidden) closeMap();
+    else cancel();
+  }
+  if (e.key.toLowerCase() === 'r' && journal.hidden) reset(pos);
+};
+next.onclick = () => (pos === 39 ? showMap(0) : reset(pos + 1));
+$('#reset').onclick = () => reset(pos);
 $('#sound').onclick = (e) => {
   mute = !mute;
-  e.target.textContent = mute ? 'Sound off' : 'Sound on';
+  e.currentTarget.classList.toggle('muted', mute);
+  e.currentTarget.setAttribute('aria-label', mute ? 'Enable sound' : 'Mute sound');
 };
 function tone(freq, to, len) {
   if (mute || !ac) return;
@@ -87,7 +197,8 @@ function pointer(e) {
   return [((e.clientX - b.left) * 1600) / b.width, ((e.clientY - b.top) * 900) / b.height];
 }
 canvas.onpointerdown = (e) => {
-  if (shot || drag) return;
+  if (shot || drag || !journal.hidden || !e.isPrimary || e.button !== 0) return;
+  pointerId = e.pointerId;
   ac ??= new AudioContext();
   ac.resume();
   drag = pointer(e);
@@ -95,21 +206,49 @@ canvas.onpointerdown = (e) => {
   vx = vy = 0;
 };
 canvas.onpointermove = (e) => {
-  if (!drag) return;
+  if (!drag || e.pointerId !== pointerId) return;
   const [x, y] = pointer(e);
+  if (model) {
+    const [a, b] = input(num, x - drag[0], y - drag[1]);
+    model = machine(num, a, b);
+    meters.hidden = false;
+    meters.children[0].lastChild.value = a;
+    if (meters.children[1]) meters.children[1].lastChild.value = b;
+    return;
+  }
   vx = Math.max(0, (drag[0] - x) / 11);
   vy = (y - drag[1]) / 11;
   const f = Math.max(1, Math.hypot(vx, vy) / 16);
   vx /= f;
   vy /= f;
 };
-canvas.onpointercancel = () => {
-  drag = aim = null;
-};
+function hasPull() {
+  return model.a > 0.012 || (gesture(num)[0] === '↙' && model.b > 0.025);
+}
+function cancel() {
+  if (drag) {
+    drag = aim = pointerId = null;
+    meters.hidden = true;
+    hint.textContent = instruction;
+  }
+}
+canvas.onpointercancel = cancel;
 canvas.onpointerup = (e) => {
-  if (!drag) return;
+  if (!drag || e.pointerId !== pointerId) return;
   canvas.onpointermove(e);
-  drag = aim = null;
+  drag = aim = pointerId = null;
+  meters.hidden = true;
+  if (model) {
+    if (!hasPull()) {
+      hint.textContent = instruction;
+      return;
+    }
+    shot = run(model, t);
+    start = t;
+    hint.textContent = stops[num][1];
+    tone(182 + num * 2, 710, 0.26);
+    return;
+  }
   if (vx < 0.6) {
     hint.textContent = stages[k][1];
     return;
@@ -319,6 +458,10 @@ function terrain() {
 function frame(ms) {
   const dt = Math.min(0.05, (ms - last) / 1000);
   last = ms;
+  if (!journal.hidden) {
+    requestAnimationFrame(frame);
+    return;
+  }
   t += dt;
   const age = t - start,
     idx = shot ? Math.min(shot.points.length - 1, Math.floor(age * 120)) : 0;
@@ -330,35 +473,37 @@ function frame(ms) {
   const tension = drag ? 1 : shot ? Math.max(0, 1 - age / 0.095) ** 2 : 0;
   const px = X(x) - (vx || 0) * pull * tension,
     py = Y(y) + (vy || 0) * pull * tension;
-  if (coin && !shot.collected) {
+  if (!model && coin && !shot.collected) {
     shot.collected = true;
     burst(px, py, 14);
     tone(830, 1660, 0.19);
   }
   if (shot && !finish && idx === shot.points.length - 1) {
     finish = t;
-    burst(px, py, shot.win ? 62 : 13);
+    if (!model) burst(px, py, shot.win ? 62 : 13);
     if (shot.win) {
-      score[k] = Math.max(score[k] || 0, coin ? 2 : 1);
+      score[num] = Math.max(score[num] || 0, shot.coin ? 2 : 1);
       labels();
       try {
-        localStorage.citrusScores = JSON.stringify(score);
+        localStorage.islandStars = JSON.stringify(score);
       } catch {}
-      hint.textContent = coin
-        ? '★★  Bell + golden token!'
-        : '★  Bell hit! Try collecting the token too.';
+      hint.textContent = model
+        ? (shot.coin ? '★★  ' : '★  ') + stops[num][4]
+        : coin
+          ? '★★  Bell + golden token!'
+          : '★  Bell hit! Try collecting the token too.';
       next.hidden = false;
-      next.textContent = k === 7 ? 'Play again ↻' : 'Next level →';
+      next.textContent = pos === 39 ? 'Map ↗' : 'Next level →';
       tone(988, 988, 1);
       tone(1480, 1480, 0.7);
     } else {
       prev = shot.points;
-      hint.textContent = 'Try a different angle';
+      hint.textContent = shot.message || 'Try a different angle';
       tone(150, 54, 0.24);
     }
   }
-  if (finish && !shot.win && t - finish > 0.83) {
-    reset(k);
+  if (finish && !shot.win && t - finish > 1.25) {
+    reset(pos);
     requestAnimationFrame(frame);
     return;
   }
@@ -368,94 +513,122 @@ function frame(ms) {
     Math.sin(100 * t) * 8 * Math.exp(-impact * 12),
     Math.sin(73 * t) * 6 * Math.exp(-impact * 12),
   );
-  scenery((px - sx) * 0.011 + Math.sin(t * 0.45) * 2);
-  terrain();
-  const [a, b, c, d] = l.zones[0].rect,
-    bx = X((a + c) / 2),
-    by = Y(d + rise(k, finish || t)),
-    post = X(c + 0.45);
-  if (k === 6) {
-    sprite('balloon', bx, by - 0.22 * scale, 0.86 * scale);
+  if (model) {
+    if (drag && !meters.hidden && hasPull()) {
+      aim = run(model, t);
+      const msg = aim.win
+        ? aim.coin
+          ? 'Gold centre · Release now!'
+          : 'On target · Release now!'
+        : aim.message;
+      if (hint.textContent !== msg) hint.textContent = msg;
+    }
+    if (drag && !hasPull()) {
+      aim = null;
+      hint.textContent = instruction;
+    }
+    const [u, w] = drawJourney(l.id, model, t, shot, idx, aim, finish, prev);
+    if (shot) {
+      while (mark < shot.marks.length && shot.marks[mark][0] <= idx) {
+        const [, type] = shot.marks[mark++];
+        burst(u, w, 9);
+        tone(type === 'bounce' ? 310 : 490, 630 + 75 * mark, 0.18);
+      }
+      if (finish && !shot.celebrated) {
+        shot.celebrated = true;
+        burst(u, w, shot.win ? 62 : 13);
+      }
+    }
   } else {
-    sprite('post', post, Y(b - 0.7), scale, 0, scale * 2.06);
-    sprite('plank', (post + bx) / 2, Y(d + 0.35), scale * 0.41, 0, scale * 0.75);
-  }
-  line(bx, by - (k === 6 ? 0.22 : 0.35) * scale, bx, by, 5, '#67402a');
-  oval(bx, by + 0.47 * scale, scale * 0.61, scale * 0.61, '#fff1a53b');
-  sprite(
-    'bell',
-    bx,
-    by,
-    scale * 1.1,
-    finish && shot.win ? Math.sin(impact * 14) * Math.exp(-impact * 2) * 0.95 : Math.sin(t * 2) * 0.06,
-  );
-  if (k === 2 || k === 4) {
-    const up = k === 4,
-      fx = X(up ? 5 : 2);
-    sprite('rotor', fx, Y(up ? 0.67 : 1.4), scale * 0.84, t * 4);
-    for (let j = 0; j < 16; j++) {
-      const h = (t * 2 + j * 0.43) % 5,
-        w = ((j % 5) - 2) * 0.42;
-      const u = fx + scale * (up ? w : h),
-        v = Y(up ? h + 1 : 1.5 + w);
-      line(u, v, u + (up ? 0 : 24), v - (up ? 24 : 0), 5, '#eaffff99');
+    scenery((px - sx) * 0.011 + Math.sin(t * 0.45) * 2);
+    terrain();
+    const [a, b, c, d] = l.zones[0].rect,
+      bx = X((a + c) / 2),
+      by = Y(d + rise(k, finish || t)),
+      post = X(c + 0.45);
+    if (k === 6) {
+      sprite('balloon', bx, by - 0.22 * scale, 0.86 * scale);
+    } else {
+      sprite('post', post, Y(b - 0.7), scale, 0, scale * 2.06);
+      sprite('plank', (post + bx) / 2, Y(d + 0.35), scale * 0.41, 0, scale * 0.75);
     }
-  }
-  if (k === 7)
-    for (const [u, v] of [
-      [3, 5],
-      [14, 6],
-    ]) {
-      oval(X(u), Y(v), scale * 0.7, scale * 0.7, '#00ffeb99');
-      sprite('gate', X(u), Y(v), scale, t);
-    }
-  const [tx, ty] = stages[k][2];
-  if (!coin)
+    line(bx, by - (k === 6 ? 0.22 : 0.35) * scale, bx, by, 5, '#67402a');
+    oval(bx, by + 0.47 * scale, scale * 0.61, scale * 0.61, '#fff1a53b');
     sprite(
-      'token',
-      X(tx),
-      Y(ty) + 5 * Math.sin(t * 3),
-      Math.max(58, scale * 0.65) * (0.8 + 0.2 * Math.cos(t * 4)),
-      0,
-      Math.max(58, scale * 0.65),
+      'bell',
+      bx,
+      by,
+      scale * 1.1,
+      finish && shot.win ? Math.sin(impact * 14) * Math.exp(-impact * 2) * 0.95 : Math.sin(t * 2) * 0.06,
     );
-  if (drag) {
-    aim = trajectory(l, k, vx, vy, t);
-    const msg = aim.win ? 'On target · Release now!' : stages[k][1];
-    if (hint.textContent !== msg) hint.textContent = msg;
-  }
-  const path = aim?.points || (!shot ? prev : []);
-  for (let i = 2; i < path.length; i += 6)
-    oval(X(path[i][0]), Y(path[i][1]), 5, 5, aim ? '#fffefa' : '#ffffff77');
-  oval(sx, Y(y0 - 1.39), scale * 0.45, scale * 0.09, '#40271555');
-  sprite('slingshot', sx, Y(y0 - 1.39), scale);
-  if (!shot || tension)
-    for (const sign of [-1, 1]) line(sx + sign * 0.32 * scale, sy, px, py, 10, '#633329');
-  else if (age < 0.55)
-    for (const sign of [-1, 1])
-      line(
-        sx + sign * 0.32 * scale,
-        sy,
-        sx + Math.sin((age - 0.095) * 46) * scale * 0.42 * Math.exp(-age * 6),
-        sy,
-        8,
-        '#633329',
-      );
-  else
-    for (let i = 1; i < 13 && idx > i * 2 && !finish; i++) {
-      const q = shot.points[idx - i * 2];
-      oval(X(q[0]), Y(q[1]), 13 - i, 13 - i, '#fffbe7aa');
+    if (k === 2 || k === 4) {
+      const up = k === 4,
+        fx = X(up ? 5 : 2);
+      sprite('rotor', fx, Y(up ? 0.67 : 1.4), scale * 0.84, t * 4);
+      for (let j = 0; j < 16; j++) {
+        const h = (t * 2 + j * 0.43) % 5,
+          w = ((j % 5) - 2) * 0.42;
+        const u = fx + scale * (up ? w : h),
+          v = Y(up ? h + 1 : 1.5 + w);
+        line(u, v, u + (up ? 0 : 24), v - (up ? 24 : 0), 5, '#eaffff99');
+      }
     }
-  const stretch = finish
-    ? 1 + 0.32 * Math.cos(impact * 21) * Math.exp(-impact * 7)
-    : drag
-      ? 1.12
-      : shot
-        ? 1.17
-        : 1 + 0.026 * Math.sin(4 * t);
-  const tilt = shot && !finish ? clamp((age * 9.81 - vy) * 0.07, -0.55, 0.55) : drag ? -0.25 : 0;
-  const face = finish ? (shot.win ? 'idle' : 'ouch') : drag || shot ? 'scream' : 'idle';
-  for (const n of ['fruit_body', 'fruit_' + face]) sprite(n, px, py, r * stretch, tilt, r / stretch);
+    if (k === 7)
+      for (const [u, v] of [
+        [3, 5],
+        [14, 6],
+      ]) {
+        oval(X(u), Y(v), scale * 0.7, scale * 0.7, '#00ffeb99');
+        sprite('gate', X(u), Y(v), scale, t);
+      }
+    const [tx, ty] = stages[k][2];
+    if (!coin)
+      sprite(
+        'token',
+        X(tx),
+        Y(ty) + 5 * Math.sin(t * 3),
+        Math.max(58, scale * 0.65) * (0.8 + 0.2 * Math.cos(t * 4)),
+        0,
+        Math.max(58, scale * 0.65),
+      );
+    if (drag) {
+      aim = trajectory(l, k, vx, vy, t);
+      const msg = aim.win ? 'On target · Release now!' : stages[k][1];
+      if (hint.textContent !== msg) hint.textContent = msg;
+    }
+    const path = aim?.points || (!shot ? prev : []);
+    for (let i = 2; i < path.length; i += 6)
+      oval(X(path[i][0]), Y(path[i][1]), 5, 5, aim ? '#fffefa' : '#ffffff77');
+    oval(sx, Y(y0 - 1.39), scale * 0.45, scale * 0.09, '#40271555');
+    sprite('slingshot', sx, Y(y0 - 1.39), scale);
+    if (!shot || tension)
+      for (const sign of [-1, 1]) line(sx + sign * 0.32 * scale, sy, px, py, 10, '#633329');
+    else if (age < 0.55)
+      for (const sign of [-1, 1])
+        line(
+          sx + sign * 0.32 * scale,
+          sy,
+          sx + Math.sin((age - 0.095) * 46) * scale * 0.42 * Math.exp(-age * 6),
+          sy,
+          8,
+          '#633329',
+        );
+    else
+      for (let i = 1; i < 13 && idx > i * 2 && !finish; i++) {
+        const q = shot.points[idx - i * 2];
+        oval(X(q[0]), Y(q[1]), 13 - i, 13 - i, '#fffbe7aa');
+      }
+    const stretch = finish
+      ? 1 + 0.32 * Math.cos(impact * 21) * Math.exp(-impact * 7)
+      : drag
+        ? 1.12
+        : shot
+          ? 1.17
+          : 1 + 0.026 * Math.sin(4 * t);
+    const tilt = shot && !finish ? clamp((age * 9.81 - vy) * 0.07, -0.55, 0.55) : drag ? -0.25 : 0;
+    const face = finish ? (shot.win ? 'idle' : 'ouch') : drag || shot ? 'scream' : 'idle';
+    for (const n of ['fruit_body', 'fruit_' + face]) sprite(n, px, py, r * stretch, tilt, r / stretch);
+  }
   for (const [u, v, birth, dx, dy, color] of particles) {
     const h = t - birth;
     if (h < 1.1) oval(u + dx * h, v + dy * h + 560 * h * h, 7 - h * 5, 7 - h * 5, color);
@@ -463,5 +636,10 @@ function frame(ms) {
   g.restore();
   requestAnimationFrame(frame);
 }
-reset(0);
+reset(
+  Math.max(
+    0,
+    levels.findIndex((l) => l.id === location.hash.slice(1)),
+  ),
+);
 requestAnimationFrame(frame);
