@@ -4,36 +4,33 @@ Ready to paste into Google Play Console. Graphics are in `Build\Android\PlayStor
 `Tools\Validation\capture.ps1 -Phone` then `Tools\Build\store_graphics.ps1`; icon from `make_icons.ps1`).
 
 **App name (30 max):** Curio Isles: Science Puzzles
-**Short description (80 max):** Fix wonderful broken machines with real physics. Break it. Fix it. Understand it.
+**Short description (80 max):** Fling a screaming orange and fix wacky machines with real physics!
 **Category:** Games → Puzzle (tags: Physics, Educational, Brain games)
 **Package name:** `com.brainrotinteractive.curioisles` (permanent after the first upload)
 
 ## Full description
 
-Every machine on Newton's Island is broken. A ball that never reaches its basket. A cart that will not stop
-before the pond. A bell across a canyon that nobody can ring. You can fix them — with real science.
+Pull back the slingshot, let go - and hold on to your juice! A very dramatic orange is about to be tossed across Newton's Island, screaming all the way.
 
-Drop a part into the machine, pull it, tune it and let go. The ball flies, the cart brakes, the bell rings,
-and the whole machine comes back to life in a burst of colour.
+Every machine on the island is broken: a ball that never reaches its basket, a cart that won't stop before the pond, a bell on the far side of a canyon. Tune the parts, fling the fruit and use real physics to make them work again - the whole machine bursts back to life in colour.
 
-• Pull back and let go: aim the launcher like a slingshot and watch the curve
-• Lift the ramp, slide the brake — every part is tuned right on the machine, no menus
-• Real physics, the same every time: what works once always works
-• Fun Mode: just play. Student Mode: real units, measurements on the machine, the formula and a worked
-  example for every solve, with school-syllabus tags
-• Funny failures, no punishment: no lives, no timers, no game over — tweak it and try again
+• 40 hand-built puzzles across four worlds: Motion Meadow, Force Forest, Gravity Cliffs and Energy Waterworks
+• Angry-Birds-style controls: pull back and let go, drag a ramp up or down, slide a brake - no menus
+• A growing adventure map: fix a world's machines to clear the fog and sail on to the next
+• Gorgeous 2.5D worlds with layered hills, fluffy clouds and a hero that screams, sweats and winces
+• Real physics that behaves the same every time: what works once always works
+• Fun Mode: just play. Student Mode: real units, measurements on the machine, the formula and a worked example for every solve, with school-syllabus tags
 • Collect a concept card in your Lab Notebook with every machine you fix
+• No lives, no timers, no game over: tweak it and try again
 • No ads. No accounts. No tracking. Plays offline.
 
-This is an early version with the first machines from Motion Meadow and Gravity Cliffs. More worlds are on
-the way: Force Forest, Energy Waterworks, Fluid Lagoon, Wave Beach, Heat Volcano, Light Caves, Spark City
-and Sky Station.
+More islands - Chemistry, Biology, Astronomy and Maths - are coming.
 
 Break it. Fix it. Understand it.
 
-## What's new (0.1.0)
+## What's new (1.0.0)
 
-First test version: three machines, Fun and Student Mode, pull-back-and-release controls.
+First release: 40 puzzles in four worlds, the slingshot, the adventure map, Fun and Student Mode.
 
 ## Answers for the review forms
 
