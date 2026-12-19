@@ -1012,8 +1012,10 @@ namespace
 			const double T = FMath::Fmod(S.Time, 2.2) / 2.2;
 			const double E = FMath::SmoothStep(0.15, 0.75, T);
 			const float Fade = (float)(FMath::SmoothStep(0.0, 0.12, T) * (1.0 - FMath::SmoothStep(0.85, 1.0, T)));
-			for (const FCIGrip& Grip : G.Grips())
+			const TArray<FCIGrip> HintGrips = G.Grips();
+			if (HintGrips.Num() > 0)
 			{
+				const FCIGrip& Grip = HintGrips[0];
 				FVector2D To = Grip.World;
 				if (Grip.Kind == ECIGrip::LauncherAim) { To += FVector2D(-1.5, -1.2); }
 				else if (Grip.Kind == ECIGrip::RampHeight) { To += FVector2D(0, 0.7); }
@@ -1024,7 +1026,6 @@ namespace
 				D.Circle(F.X, F.Y - R * 0.15, R * 1.15, Col(0x1f2440, 0.2f * Fade), 24);
 				D.Circle(F.X, F.Y, R * 1.1, FLinearColor(1, 1, 1, 0.9f * Fade), 24);
 				D.Ring(F.X, F.Y, R * 1.3, R * 1.5, FLinearColor(1, 1, 1, 0.5f * Fade), 28);
-				break;
 			}
 		}
 
