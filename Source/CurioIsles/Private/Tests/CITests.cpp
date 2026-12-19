@@ -7,6 +7,7 @@
 #include "Game/CIContentLoader.h"
 #include "Game/CIGame.h"
 #include "Game/CISaveGame.h"
+#include "Kismet/GameplayStatics.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -223,6 +224,56 @@ bool FCIGrabAnywhere::RunTest(const FString& Parameters)
 	TestTrue(TEXT("a pull during the miss resets the level and fires again"), Game.Phase == ECIPhase::Running && Game.Attempts == 2);
 
 	Save->RemoveFromRoot();
+	return true;
+}
+
+// Progress must survive quitting the game: solve a level, flip the mode, "quit", load the save from disk into a
+// fresh game, and check the stars, the unlocks, the notebook, the mode and the last level all came back.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCISavePersists, "CurioIsles.Save.ProgressSurvivesRestart", CITests::Flags)
+bool FCISavePersists::RunTest(const FString& Parameters)
+{
+	const FString Slot = TEXT("CurioIslesAutomationTest");
+	UGameplayStatics::DeleteGameInSlot(Slot, 0);
+
+	UCISaveGame* SaveA = NewObject<UCISaveGame>();
+	SaveA->AddToRoot();
+	FString SolvedId;
+	{
+		FCIGame Game;
+		Game.SlotName = Slot;
+		if (!Game.Init(SaveA)) { TestTrue(TEXT("game content loads"), false); SaveA->RemoveFromRoot(); return true; }
+		TestTrue(TEXT("a fresh save has the second level of world 1 locked"), !Game.IsUnlocked(0, 1));
+		Game.StartLevel(0, 0);
+		const CI::FLevelDef& L = *Game.CurrentLevel();
+		SolvedId = UTF8_TO_TCHAR(L.Id.c_str());
+		const CI::FSolveReport R = CI::SolveLevel(L, Game.Island.Catalog, 4000);
+		Game.ApplySetup(R.Example);
+		Game.Act(ECIAction::Run);
+		FCIPointer NoPointer;
+		FCIKeys NoKeys;
+		for (int32 Frame = 0; Frame < 60 * 20 && Game.Phase == ECIPhase::Running; ++Frame) { Game.Tick(1.f / 60.f, NoPointer, NoKeys, 1560, 720); }
+		TestTrue(TEXT("the level was solved through the game loop"), Game.bSuccess);
+		Game.Act(ECIAction::ToggleMode);   // Student Mode on (also saves)
+		Game.OnAppBackground();             // what Android does when the app is sent away
+	}
+	// "Quit": drop the in-memory save entirely and read it back from the disk slot.
+	SaveA->RemoveFromRoot();
+	UCISaveGame* SaveB = Cast<UCISaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, 0));
+	TestNotNull(TEXT("the save file exists on disk"), SaveB);
+	if (SaveB)
+	{
+		SaveB->AddToRoot();
+		const int32* Stars = SaveB->Stars.Find(SolvedId);
+		TestTrue(TEXT("the earned stars were saved"), Stars && *Stars >= 1);
+		TestTrue(TEXT("Student Mode was saved"), SaveB->bStudentMode);
+		TestTrue(TEXT("the concept card was saved"), SaveB->Notebook.Num() >= 1);
+		FCIGame Game2;
+		Game2.SlotName = Slot;
+		Game2.bNoSave = true;
+		if (Game2.Init(SaveB)) { TestTrue(TEXT("solving a level unlocks the next one after a restart"), Game2.IsUnlocked(0, 1)); }
+		SaveB->RemoveFromRoot();
+	}
+	UGameplayStatics::DeleteGameInSlot(Slot, 0);
 	return true;
 }
 

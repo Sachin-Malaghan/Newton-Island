@@ -167,7 +167,7 @@ void FCIGame::Activate(const FCIButton& B)
 
 void FCIGame::SaveProgress()
 {
-	if (Save && !bNoSave) { UGameplayStatics::SaveGameToSlot(Save, UCISaveGame::SlotName, 0); }
+	if (Save && !bNoSave) { UGameplayStatics::SaveGameToSlot(Save, SlotName, 0); }
 }
 
 void FCIGame::OnAppBackground()

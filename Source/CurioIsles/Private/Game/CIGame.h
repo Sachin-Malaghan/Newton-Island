@@ -188,6 +188,7 @@ public:
 	double ToastUntil = 0;
 
 	UCISaveGame* Save = nullptr;
+	FString SlotName = TEXT("CurioIsles");   // tests override this so they never touch a real save
 	bool IsStudent() const;
 	bool bQuitRequested = false;
 	bool bNoSave = false;
