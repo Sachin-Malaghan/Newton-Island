@@ -29,8 +29,8 @@ function Fill([System.Drawing.Image]$img, [int]$W, [int]$H, [double]$fx = 0.5, [
 }
 
 # ---- Feature graphic 1024 x 500: the aiming shot with the title over it ----
-$img = Load 'phone_30b_canyon_aiming'
-$r = Fill $img 1024 500 0.35 0.3
+$img = Load 'phone_63_art_slingshot_pull'
+$r = Fill $img 1024 500 0.45 0.25
 $bmp = $r[0]; $g = $r[1]
 $shade = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.Rectangle 0, 0, 1024, 500), ([System.Drawing.Color]::FromArgb(120, 16, 40, 74)), ([System.Drawing.Color]::FromArgb(0, 16, 40, 74)), 90
 $g.FillRectangle($shade, 0, 0, 1024, 500)
@@ -48,13 +48,13 @@ $bmp.Dispose()
 # ---- Phone screenshots, 1440 x 720 ----
 $shots = [ordered]@{
     '01-title' = 'phone_01_title'
-    '02-pull-back-and-fire' = 'phone_30b_canyon_aiming'
-    '03-machine-fixed' = 'phone_32_canyon_solved'
-    '04-first-roll' = 'phone_11_first_roll_sliders'
-    '05-student-mode' = 'phone_16_student_solved'
-    '06-brake' = 'phone_22_brake_solved_student'
-    '07-splash' = 'phone_21_brake_splash'
-    '08-worlds' = 'phone_02_levels'
+    '02-pull-back-and-fire' = 'phone_63_art_slingshot_pull'
+    '03-screaming-flight' = 'phone_61_art_scream_flight'
+    '04-first-roll' = 'phone_60_art_first_roll'
+    '05-machine-fixed' = 'phone_13_first_roll_solved'
+    '06-student-mode' = 'phone_16_student_solved'
+    '07-adventure-map' = 'phone_51_map_progress'
+    '08-splash' = 'phone_21_brake_splash'
 }
 foreach ($k in $shots.Keys) {
     $img = Load $shots[$k]
