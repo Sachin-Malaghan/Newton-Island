@@ -32,8 +32,8 @@ development builds (M2); URP 2D lights / Spine → procedural canvas drawing (be
   physics** — the simulation never sees it (test `CurioIsles.Game.PlayMatchesCoreInBothModes`).
 - **Failure is fun, not punishing.** No lives, no game-over screen: funny failures (splash, sink), Professor
   Newton sighs, RETRY keeps the parts where they were.
-- **Stars:** solved · used par parts or fewer · correct prediction (predict arrives in M2; the third star
-  is shown as "predict (soon)").
+- **Stars:** by accuracy (see "Stars reward accuracy" below); a correct prediction may add to them when Predict
+  arrives in M2.
 - **Monetisation (M4):** World 1 free + first level of every world; one-time island unlock; optional
   rewarded ads only; no energy, no loot boxes, no pay-to-win.
 
@@ -184,8 +184,10 @@ needs it at runtime, and mark platform-specific ones `Optional`.
 - **Almost no interface in a level:** back button, title + goal, mode toggle, one hint line, and one big
   round button bottom-right (PLAY; RETRY while running; a small SLOW button bottom-left). Launchers fire on
   release. **A miss resets by itself after 2.2 s** (Professor Newton's bubble shows meanwhile).
-- **Stars are by attempts** (replaces "within par" until Predict exists): 3 stars = solved in 1-2 tries,
-  2 stars = 3-5 tries, 1 star = more. `FCIGame::Attempts` counts PLAY presses / shots since the level opened.
+- **Stars reward accuracy, never few tries** (2026-12-24; replaces stars by attempts, which punished
+  experimenting): `CI::StarsForMiss(FSim::GoalMiss())`, how far from the middle of the goal zone the body
+  arrives (0 centre, 1 edge): 3 stars up to 0.45, 2 up to 0.75, else 1. The harness check
+  `ThreeStarsReachable` proves every level has a 3-star setup. The browser preview keeps its own rule.
 - **Level select:** a band per world with big numbered tiles, stars under each, locks ahead; solving a
   level opens the next one in its world (`FCIGame::IsUnlocked`); the first level of every world is open.
 - A ghost finger shows the first move until the player grabs something (`bHintDone`).

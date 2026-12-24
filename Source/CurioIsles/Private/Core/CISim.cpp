@@ -18,6 +18,19 @@ namespace CI
 		const std::string TextLost = "Lost it!";
 		const std::string TextTime = "Out of time.";
 
+		// Distance from a zone's centre line as a fraction of its half size (0 = centre, 1 = edge).
+		double MissX(const FZoneDef& Z, const FVec2& P)
+		{
+			const double Half = (Z.Max.X - Z.Min.X) * 0.5;
+			return Half > 0 ? Min(1.0, Abs(P.X - (Z.Min.X + Z.Max.X) * 0.5) / Half) : 0;
+		}
+
+		double MissY(const FZoneDef& Z, const FVec2& P)
+		{
+			const double Half = (Z.Max.Y - Z.Min.Y) * 0.5;
+			return Half > 0 ? Min(1.0, Abs(P.Y - (Z.Min.Y + Z.Max.Y) * 0.5) / Half) : 0;
+		}
+
 		double SegDistance(const FSeg& S, const FVec2& P, double& OutT, FVec2& OutC)
 		{
 			double Along = (P - S.A).Dot(S.T);
@@ -238,7 +251,12 @@ namespace CI
 			{
 				const FBody& B = Bodies[GoalBody[G2]];
 				GoalDone[G2] = B.bResting && Level->Zones[GoalZone[G2]].Contains(B.P) ? 1 : 0;
-				if (GoalDone[G2] && B.GoalTime < 0) { Bodies[GoalBody[G2]].GoalTime = Time; }
+				if (GoalDone[G2] && B.GoalTime < 0)
+				{
+					FBody& Done = Bodies[GoalBody[G2]];
+					Done.GoalTime = Time;
+					Done.GoalMiss = MissX(Level->Zones[GoalZone[G2]], Done.P);
+				}
 			}
 			bAll = bAll && GoalDone[G2];
 		}
@@ -501,7 +519,14 @@ namespace CI
 			if (Level->Zones[GoalZone[G]].Contains(B.P))
 			{
 				GoalDone[G] = 1;
-				if (B.GoalTime < 0) { B.GoalTime = Time + SubTime; B.GoalSpeed = B.V.Length(); }
+				if (B.GoalTime < 0)
+				{
+					// A body enters through one side of the zone; what counts is how centred it is along that side.
+					const FZoneDef& Z = Level->Zones[GoalZone[G]];
+					B.GoalTime = Time + SubTime;
+					B.GoalSpeed = B.V.Length();
+					B.GoalMiss = Min(MissX(Z, B.P), MissY(Z, B.P));
+				}
 			}
 		}
 		if (PendingFail < 0 && Outcome == EOutcome::Running)
@@ -531,6 +556,18 @@ namespace CI
 		E.Pos = Pos;
 		E.Strength = Strength;
 		Events.push_back(E);
+	}
+
+	double FSim::GoalMiss() const
+	{
+		double Worst = 0;
+		for (int B : GoalBody) { Worst = Max(Worst, Bodies[B].GoalMiss); }
+		return Worst;
+	}
+
+	int StarsForMiss(double Miss)
+	{
+		return Miss <= 0.45 ? 3 : (Miss <= 0.75 ? 2 : 1);
 	}
 
 	void FSim::Finish(EOutcome Result, const std::string* Text)

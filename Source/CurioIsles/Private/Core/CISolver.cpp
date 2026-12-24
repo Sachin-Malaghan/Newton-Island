@@ -117,6 +117,9 @@ namespace CI
 				++R.Tried;
 				if (!RunSetup(L, Catalog, S, &Sim)) { continue; }
 				++R.Solved;
+				const double Miss = Sim.GoalMiss();
+				++R.Stars[StarsForMiss(Miss)];
+				if (Miss < R.BestMiss) { R.BestMiss = Miss; R.BestExample = S; }
 				if (R.MinParts < 0 || NumParts < R.MinParts || (NumParts == R.MinParts && Distance < BestDistance))
 				{
 					R.MinParts = NumParts;

@@ -117,7 +117,7 @@ public:
 	double AliveTime = -1;         // seconds since the machine came alive (success); -1 = not yet
 	FVector2D AliveOrigin = FVector2D::ZeroVector;
 	double Shake = 0;
-	int32 Attempts = 0;            // PLAY presses (or shots) on this level; fewer = more stars
+	int32 Attempts = 0;            // PLAY presses (or shots) on this level; only for the "First try!" cheer, never costs stars
 	bool bHintDone = false;        // the finger hint stops once the player has grabbed something
 	bool IsUnlocked(int32 World, int32 Level) const;
 	bool bSinking = false;         // failed into water: the body sinks instead of rolling on

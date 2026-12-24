@@ -703,8 +703,8 @@ void FCIGame::Finish()
 	Sim.bContinueAfterEnd = true;
 	if (bSuccess)
 	{
-		// Stars: solved; within par; (M2) a correct prediction.
-		Stars = Attempts <= 2 ? 3 : (Attempts <= 5 ? 2 : 1);
+		// Stars reward how well the machine is tuned. Experimenting is the point, so tries never cost a star.
+		Stars = CI::StarsForMiss(Sim.GoalMiss());
 		const FString Id = ToF(L->Id);
 		int32& Best = Save ? Save->Stars.FindOrAdd(Id) : Stars;
 		bNewBest = Stars > Best;

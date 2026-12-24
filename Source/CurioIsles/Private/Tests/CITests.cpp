@@ -227,6 +227,43 @@ bool FCIGrabAnywhere::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Experimenting is free: six misses, then a well-centred solve still earns three stars; a scruffy one earns fewer.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCIStarsRewardAccuracy, "CurioIsles.Game.StarsRewardAccuracyNotTries", CITests::Flags)
+bool FCIStarsRewardAccuracy::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("dead centre"), CI::StarsForMiss(0.0), 3);
+	TestEqual(TEXT("fairly close"), CI::StarsForMiss(0.6), 2);
+	TestEqual(TEXT("the edge still counts as solved"), CI::StarsForMiss(1.0), 1);
+
+	UCISaveGame* Save = NewObject<UCISaveGame>();
+	Save->AddToRoot();
+	FCIGame Game;
+	Game.bNoSave = true;
+	if (!Game.Init(Save)) { TestTrue(TEXT("game content loads"), false); Save->RemoveFromRoot(); return true; }
+	Game.StartLevel(0, 0);
+	auto Play = [&Game]()
+	{
+		FCIPointer NoPointer;
+		FCIKeys NoKeys;
+		Game.Act(ECIAction::Run);
+		for (int32 Frame = 0; Frame < 60 * 20 && Game.Phase == ECIPhase::Running; ++Frame) { Game.Tick(1.f / 60.f, NoPointer, NoKeys, 1600, 900); }
+	};
+	for (int32 Miss = 0; Miss < 6; ++Miss)
+	{
+		Play();
+		TestFalse(TEXT("the untouched machine misses"), Game.bSuccess);
+		Game.Act(ECIAction::Retry);
+	}
+	const CI::FSolveReport R = CI::SolveLevel(*Game.CurrentLevel(), Game.Island.Catalog, 4000);
+	Game.ApplySetup(R.BestExample);
+	Play();
+	TestTrue(TEXT("solved on the seventh try"), Game.bSuccess && Game.Attempts == 7);
+	TestEqual(TEXT("three stars for a centred solve, however many tries"), Game.Stars, 3);
+	TestEqual(TEXT("three stars saved"), Save->Stars.FindRef(UTF8_TO_TCHAR(Game.CurrentLevel()->Id.c_str())), 3);
+	Save->RemoveFromRoot();
+	return true;
+}
+
 // Progress must survive quitting the game: solve a level, flip the mode, "quit", load the save from disk into a
 // fresh game, and check the stars, the unlocks, the notebook, the mode and the last level all came back.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCISavePersists, "CurioIsles.Save.ProgressSurvivesRestart", CITests::Flags)

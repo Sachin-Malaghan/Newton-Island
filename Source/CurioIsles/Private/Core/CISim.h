@@ -71,11 +71,15 @@ namespace CI
 		FVec2 LandP;
 		double LandTime = 0;
 		double GoalTime = -1, GoalSpeed = 0;
+		double GoalMiss = 0;    // how far off centre it met its goal zone: 0 = dead centre, 1 = the very edge
 		bool bExited = false;   // first take-off into flight (leaving a surface, or fired by a launcher)
 		double ExitSpeed = 0;
 	};
 
 	enum class EOutcome { Running, Success, Fail };
+
+	// Stars reward the solution, never the number of tries: 1 = solved, 2 = well aimed, 3 = near the centre.
+	int StarsForMiss(double Miss);
 
 	// One placed part after geometry building (level fixed parts first, then the player's).
 	struct FPartInstance
@@ -95,6 +99,9 @@ namespace CI
 		void Step();
 		// Steps until the run ends (or MaxSeconds of sim time). Returns the outcome.
 		EOutcome Run(double MaxSeconds = 1e9);
+
+		// How far off centre the goals were met (the worst goal counts), 0..1. Only meaningful after Success.
+		double GoalMiss() const;
 
 		// Named measurements: "time", "<body>.x", ".y", ".speed", ".distance", ".landX", ".landTime",
 		// ".goalTime", ".goalSpeed", ".maxSpeed". False if unknown.

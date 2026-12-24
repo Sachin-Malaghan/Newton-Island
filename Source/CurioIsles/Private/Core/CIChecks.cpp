@@ -231,6 +231,8 @@ namespace CI
 				Add(Out, Tag + ".NotTrivial", !R.bEmptySolves && !R.bDefaultsSolve,
 					R.bEmptySolves ? "wins with nothing placed" : (R.bDefaultsSolve ? "wins with untouched sliders" : "untouched sliders do not win"));
 				if (R.Solved == 0) { continue; }
+				Add(Out, Tag + ".ThreeStarsReachable", R.Stars[3] > 0,
+					"best miss " + Num(R.BestMiss, 2) + "; winning setups with 1/2/3 stars: " + std::to_string(R.Stars[1]) + "/" + std::to_string(R.Stars[2]) + "/" + std::to_string(R.Stars[3]));
 
 				const unsigned long long First = RunFingerprint(L, Island.Catalog, R.Example);
 				int Same = 0;

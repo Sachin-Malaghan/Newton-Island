@@ -560,7 +560,8 @@ namespace
 		// Stars pop in one after another.
 		const int32 Shown = FMath::Clamp((int32)((G.PhaseTime - 1.2) / 0.3) + 1, 0, G.Stars);
 		Stars(D, X0 + CW * 0.5, Y0 + Ui.U * 11, Ui.U * (3.2 + 0.5 * FMath::Max(0.0, 1.0 - FMath::Fmod(FMath::Max(0.0, G.PhaseTime - 1.2), 0.3) * 6.0) * (Shown < G.Stars ? 1 : 0)), Shown);
-		const FString Tries = G.Attempts == 1 ? FString(TEXT("First try!")) : FString::Printf(TEXT("Solved in %d tries"), G.Attempts);
+		const FString Tries = FString(G.Attempts == 1 ? TEXT("First try! ") : TEXT(""))
+			+ (G.Stars >= 3 ? TEXT("Right in the middle!") : (G.Stars == 2 ? TEXT("So close to the middle - tune it for 3 stars") : TEXT("It works! Aim nearer the middle for more stars")));
 		D.Text(Tries, X0 + CW * 0.5, Y0 + Ui.U * 16.5, Ui.U * 1.9, Col(InkSoft), 0.5, 0.5, false);
 
 		double Y = Y0 + Ui.U * 21;

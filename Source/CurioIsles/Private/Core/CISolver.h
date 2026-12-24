@@ -17,6 +17,9 @@ namespace CI
 		int MinParts = -1;              // fewest parts in a winning setup (-1 = unsolvable)
 		bool bDefaultsSolve = false;    // some placement wins with untouched sliders (too easy)
 		bool bEmptySolves = false;      // winning without placing anything (broken level)
+		double BestMiss = 1e300;        // the best-centred winning setup (stars, see StarsForMiss)
+		long long Stars[4] = { 0, 0, 0, 0 };   // winning setups by stars earned
+		FSetup BestExample;             // that setup
 		FSetup Example;                 // a winning setup with MinParts parts (sliders nearest their defaults)
 		double WinFraction() const { return Tried > 0 ? double(Solved) / double(Tried) : 0.0; }
 	};
